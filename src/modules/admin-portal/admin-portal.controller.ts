@@ -178,6 +178,13 @@ export class AdminPortalController {
         subscription_tier,
       });
 
+      // Send welcome / onboarding confirmation email on first creation
+      EmailService.sendWelcomeEmail(
+        newUser.email,
+        newUser.name,
+        newUser.company_name
+      ).catch(() => {});
+
       // Automatically send approval & access credentials email to newly provisioned client
       if (user_type === 'client' && newUser.status === 'ACTIVE') {
         EmailService.sendClientApprovedEmail({
@@ -308,6 +315,26 @@ export class AdminPortalController {
       const { userId, clientRole } = req.body;
       const result = AdminPortalService.allocateClientPanel(userId, clientRole);
       res.status(result.success ? 200 : 404).json(result);
+    } catch (err: any) {
+      res.status(400).json({ success: false, message: err.message });
+    }
+  }
+
+  /**
+   * Per-Company / Organization Module Control & Logo Branding
+   */
+  static async listCompanies(_req: Request, res: Response): Promise<void> {
+    res.status(200).json({ success: true, data: AdminPortalService.getCompanyProfiles() });
+  }
+
+  static async upsertCompany(req: Request, res: Response): Promise<void> {
+    try {
+      const updated = AdminPortalService.upsertCompanyProfile(req.body);
+      res.status(200).json({
+        success: true,
+        message: `Company "${updated.company_name}" module access & branding saved.`,
+        data: updated,
+      });
     } catch (err: any) {
       res.status(400).json({ success: false, message: err.message });
     }

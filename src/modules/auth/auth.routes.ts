@@ -10,6 +10,8 @@ authRoutes.post('/register', AuthController.register);
 
 // Protected user route
 authRoutes.get('/me', authenticateToken, AuthController.getMe);
+authRoutes.post('/2fa/configure', AuthController.configureTwoFactor);
+authRoutes.post('/admin/users/:id/2fa', AuthController.configureTwoFactor);
 
 // Admin-only user and login controls routes
 authRoutes.get('/admin/users', authenticateToken, requireAdmin, AuthController.adminListUsers);

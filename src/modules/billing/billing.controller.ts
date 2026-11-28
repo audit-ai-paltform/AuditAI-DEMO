@@ -34,20 +34,23 @@ export class BillingController {
   static async initiateCheckout(req: Request, res: Response): Promise<void> {
     try {
       const tenantId = (req as any).tenantId || (req.body && req.body.tenantId) || '00000000-0000-0000-0000-000000000001';
-      const { planCode, gateway = 'payu', customerName, customerEmail, customerPhone } = req.body;
+      const { planCode, gateway = 'payu', customerName, customerEmail, customerPhone, customAmountInr } = req.body;
 
       if (!planCode) {
         res.status(400).json({ success: false, error: 'planCode is required' });
         return;
       }
 
+      const normalizedGateway = gateway === 'razorpay' ? 'razorpay' : gateway === 'dynamic_qr' ? 'dynamic_qr' : 'payu';
+
       const result = await BillingService.initiateCheckout({
         tenantId,
         planCode,
-        gateway: gateway === 'razorpay' ? 'razorpay' : 'payu',
+        gateway: normalizedGateway,
         customerName: customerName || 'Valued Client',
         customerEmail: customerEmail || 'billing@acmetelephony.in',
         customerPhone: customerPhone || '9876543210',
+        customAmountInr: customAmountInr ? Number(customAmountInr) : undefined,
       });
 
       if (!result.success) {
@@ -314,12 +317,55 @@ export class BillingController {
   static async updateGatewayConfig(req: Request, res: Response): Promise<void> {
     try {
       const { gateway, updates } = req.body;
-      if (!gateway || !['payu', 'razorpay'].includes(gateway)) {
+      if (!gateway || !['payu', 'razorpay', 'dynamic_qr'].includes(gateway)) {
         res.status(400).json({ success: false, error: 'Invalid gateway specified' });
         return;
       }
       const updated = BillingService.updateGatewayConfig(gateway, updates || {});
       res.json({ success: true, data: updated });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+
+  /**
+   * PUT /api/v1/admin/v1/plans/:code
+   */
+  static async updatePlanAmount(req: Request, res: Response): Promise<void> {
+    try {
+      const { code } = req.params;
+      const { price_inr } = req.body;
+      if (!code || !price_inr) {
+        res.status(400).json({ success: false, error: 'Plan code and price_inr are required' });
+        return;
+      }
+      const updated = BillingService.updatePlanAmount(code, Number(price_inr));
+      if (!updated) {
+        res.status(404).json({ success: false, error: 'Plan not found or invalid price' });
+        return;
+      }
+      res.json({ success: true, data: updated });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  }
+
+  /**
+   * POST /api/v1/billing/qr/verify
+   */
+  static async handleDynamicQrVerify(req: Request, res: Response): Promise<void> {
+    try {
+      const { txnid, utr_reference } = req.body;
+      if (!txnid) {
+        res.status(400).json({ success: false, error: 'txnid is required' });
+        return;
+      }
+      const result = await BillingService.verifyDynamicQrPayment({ txnid, utrReference: utr_reference });
+      if (!result.success) {
+        res.status(400).json(result);
+        return;
+      }
+      res.json(result);
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });
     }

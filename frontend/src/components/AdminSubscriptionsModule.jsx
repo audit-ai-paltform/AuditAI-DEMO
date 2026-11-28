@@ -502,8 +502,8 @@ export default function AdminSubscriptionsModule() {
                   disabled={loading}
                   style={{
                     flex: 1,
-                    background: "#38bdf8",
-                    color: "#0F172A",
+                    background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
+                    color: "#FFFFFF",
                     border: "none",
                     borderRadius: 8,
                     padding: "11px",
@@ -520,6 +520,102 @@ export default function AdminSubscriptionsModule() {
                   Save Razorpay Configuration
                 </button>
               </div>
+            </div>
+          </div>
+
+          {/* Card 3: Dynamic UPI / Payment QR Fallback & Super Admin Plan Amount Overrides */}
+          <div style={{ gridColumn: "1 / -1", background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 12, padding: 24, boxShadow: "0 4px 16px rgba(2, 132, 199, 0.05)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ background: "#E0F2FE", borderRadius: 10, padding: 10, color: "#0284C7" }}>
+                  <Zap size={22} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: "#0F172A" }}>Dynamic Payment QR Fallback & Plan Amount Control</h3>
+                  <div style={{ fontSize: 12, color: "#64748B" }}>
+                    Automatically generates a Dynamic UPI QR with the plan amount whenever PayU or Razorpay servers are busy/disabled.
+                  </div>
+                </div>
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 800, padding: "4px 10px", borderRadius: 999, background: "#ECFDF5", color: "#059669", border: "1px solid #A7F3D0" }}>
+                {gatewayConfigs.dynamic_qr?.auto_fallback_when_busy !== false ? "AUTO-FALLBACK ON" : "MANUAL ONLY"}
+              </span>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 16 }}>
+              <div>
+                <label style={{ display: "block", fontSize: 12, color: "#334155", marginBottom: 6, fontWeight: 600 }}>Merchant UPI ID (VPA)</label>
+                <input
+                  type="text"
+                  value={gatewayConfigs.dynamic_qr?.upi_id || "auditai.enterprise@icici"}
+                  onChange={(e) => setGatewayConfigs({ ...gatewayConfigs, dynamic_qr: { ...(gatewayConfigs.dynamic_qr || {}), upi_id: e.target.value } })}
+                  style={{ width: "100%", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, padding: "9px 12px", color: "#0F172A", fontSize: 13 }}
+                />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 12, color: "#334155", marginBottom: 6, fontWeight: 600 }}>Merchant Display Name</label>
+                <input
+                  type="text"
+                  value={gatewayConfigs.dynamic_qr?.merchant_name || "AuditAI Enterprise QA"}
+                  onChange={(e) => setGatewayConfigs({ ...gatewayConfigs, dynamic_qr: { ...(gatewayConfigs.dynamic_qr || {}), merchant_name: e.target.value } })}
+                  style={{ width: "100%", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, padding: "9px 12px", color: "#0F172A", fontSize: 13 }}
+                />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 12, color: "#334155", marginBottom: 6, fontWeight: 600 }}>Override QR Amount (₹ optional)</label>
+                <input
+                  type="number"
+                  placeholder="Auto from selected plan"
+                  value={gatewayConfigs.dynamic_qr?.custom_amount_inr || ""}
+                  onChange={(e) => setGatewayConfigs({ ...gatewayConfigs, dynamic_qr: { ...(gatewayConfigs.dynamic_qr || {}), custom_amount_inr: e.target.value ? Number(e.target.value) : null } })}
+                  style={{ width: "100%", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, padding: "9px 12px", color: "#0F172A", fontSize: 13 }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", paddingTop: 12, borderTop: "1px solid #E2E8F0" }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {[
+                  { code: "starter", label: "Starter Pilot (₹)" },
+                  { code: "growth", label: "Growth Pro (₹)" },
+                  { code: "enterprise", label: "Enterprise Ultra (₹)" },
+                ].map((pl) => (
+                  <button
+                    key={pl.code}
+                    type="button"
+                    onClick={async () => {
+                      const val = window.prompt(`Enter new monthly INR amount for ${pl.label}:`, pl.code === "starter" ? "4999" : pl.code === "growth" ? "9999" : "24999");
+                      if (!val || isNaN(Number(val))) return;
+                      try {
+                        await billingApi.updatePlanAmount(pl.code, Number(val));
+                        setFeedback({ type: "success", msg: `Updated ${pl.label} amount to ₹${Number(val).toLocaleString()} for QR & gateways.` });
+                      } catch (err) {
+                        setFeedback({ type: "error", msg: err.message });
+                      }
+                    }}
+                    style={{ background: "#E0F2FE", color: "#0284C7", border: "1px solid #BAE6FD", borderRadius: 8, padding: "7px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                  >
+                    Edit {pl.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await billingApi.updateGatewayConfig("dynamic_qr", gatewayConfigs.dynamic_qr || { enabled: true, auto_fallback_when_busy: true });
+                    setFeedback({ type: "success", msg: "Dynamic QR fallback & merchant VPA settings saved." });
+                  } catch (err) {
+                    setFeedback({ type: "error", msg: err.message });
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                style={{ background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)", color: "#FFFFFF", border: "none", borderRadius: 8, padding: "9px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Save size={15} /> Save Dynamic QR Settings
+              </button>
             </div>
           </div>
         </div>

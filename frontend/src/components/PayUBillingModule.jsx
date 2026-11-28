@@ -3,7 +3,7 @@ import {
   CreditCard, Check, ArrowRight, Shield, Zap, Sparkles, AlertCircle,
   CheckCircle2, RefreshCw, Key, Globe, FileText, Download, SlidersHorizontal, X
 } from "lucide-react";
-import { payuApi } from "../lib/api";
+import { payuApi, billingApi } from "../lib/api";
 
 export default function PayUBillingModule({ currentUser, isAdmin }) {
   const [plans, setPlans] = useState([]);
@@ -53,18 +53,48 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
     }
   }
 
-  async function handleStartPayUCheckout(plan) {
+  async function handleStartPayUCheckout(plan, preferredGateway = "payu") {
     setSelectedPlan(plan);
     setInitiating(true);
     setError("");
     try {
-      const payload = await payuApi.initiate({
+      const res = await billingApi.initiateCheckout({
+        planCode: plan.id || plan.code || "growth",
+        gateway: preferredGateway,
+        customerName: currentUser?.full_name || "Enterprise Auditor",
+        customerEmail: currentUser?.email || "billing@auditai.io",
+        customerPhone: currentUser?.phone || "9999999999",
+      });
+      const payload = res?.data || res;
+      if (payload?.gateway === "dynamic_qr" && payload?.qrPayload) {
+        setCheckoutData({
+          gateway: "dynamic_qr",
+          productinfo: plan.name,
+          firstname: currentUser?.full_name || "Enterprise Auditor",
+          email: currentUser?.email || "billing@auditai.io",
+          amount: payload.qrPayload.amount,
+          txnid: payload.qrPayload.txnid,
+          qr_image_url: payload.qrPayload.qr_image_url,
+          upi_id: payload.qrPayload.upi_id,
+          upi_uri: payload.qrPayload.upi_uri,
+          fallback_reason: payload.fallback_reason || payload.qrPayload.fallback_reason,
+          udf3: plan.id || plan.code || "growth",
+        });
+        setShowCheckoutModal(true);
+        return;
+      }
+      if (payload?.payuPayload) {
+        setCheckoutData({ gateway: "payu", ...payload.payuPayload });
+        setShowCheckoutModal(true);
+        return;
+      }
+      const fallbackPayu = await payuApi.initiate({
         plan: plan.id,
         customerName: currentUser?.full_name || "Enterprise Auditor",
         customerEmail: currentUser?.email || "billing@auditai.io",
         customerPhone: currentUser?.phone || "9999999999",
       });
-      setCheckoutData(payload);
+      setCheckoutData({ gateway: "payu", ...fallbackPayu });
       setShowCheckoutModal(true);
     } catch (err) {
       setError(err.message || "Could not initiate PayU transaction");
@@ -431,6 +461,38 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
               </div>
             </div>
 
+            {checkoutData.gateway === "dynamic_qr" ? (
+              <div style={{ textAlign: "center", marginBottom: 16 }}>
+                {checkoutData.fallback_reason && (
+                  <div style={{ background: "#FFFBEB", border: "1px solid #FDE68A", color: "#D97706", borderRadius: 8, padding: "8px 12px", fontSize: 11.5, fontWeight: 600, marginBottom: 12 }}>
+                    {checkoutData.fallback_reason}
+                  </div>
+                )}
+                <div style={{ background: "#F8FAFC", border: "1px solid #BAE6FD", borderRadius: 12, padding: 16, display: "inline-block", marginBottom: 10 }}>
+                  <img src={checkoutData.qr_image_url} alt="Dynamic UPI QR" style={{ width: 190, height: 190, borderRadius: 8 }} />
+                </div>
+                <div style={{ fontSize: 12, color: "#334155", marginBottom: 12 }}>
+                  UPI ID: <strong style={{ color: "#0F172A" }}>{checkoutData.upi_id}</strong> · Amount: <strong style={{ color: "#0284C7" }}>₹{checkoutData.amount}</strong>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await billingApi.verifyDynamicQr({ txnid: checkoutData.txnid });
+                      setSuccessMsg(`Dynamic QR Payment of ₹${checkoutData.amount} verified! Subscription activated.`);
+                      setShowCheckoutModal(false);
+                      loadBillingData();
+                    } catch (err) {
+                      setError(err.message || "QR verification failed");
+                    }
+                  }}
+                  style={{ width: "100%", background: "linear-gradient(135deg, #059669 0%, #047857 100%)", color: "#FFFFFF", border: "none", borderRadius: 8, padding: "11px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+                >
+                  Confirm QR Payment & Activate Plan
+                </button>
+              </div>
+            ) : (
+            <>
             <div style={{ background: "#e0f2fe", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 6, padding: 10, marginBottom: 16, fontSize: 11, color: "#334155", fontFamily: "JetBrains Mono", wordBreak: "break-all" }}>
               <div style={{ color: "#0369a1", marginBottom: 2 }}>Calculated SHA-512 Security Hash:</div>
               {checkoutData.hash}
@@ -475,6 +537,13 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
                   Proceed to PayU Gateway Portal <ArrowRight size={14} />
                 </button>
               </form>
+              <button
+                type="button"
+                onClick={() => handleStartPayUCheckout({ id: checkoutData.udf3 || "growth", name: checkoutData.productinfo }, "dynamic_qr")}
+                style={{ width: "100%", background: "#E0F2FE", color: "#0284C7", border: "1px solid #BAE6FD", borderRadius: 7, padding: "9px 14px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+              >
+                Gateway Busy? Switch to Dynamic QR Code
+              </button>
 
               <button
                 type="button"
@@ -497,6 +566,8 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
                 <CheckCircle2 size={13} /> Complete Instant Verification (Test Mode Simulation)
               </button>
             </div>
+            </>
+            )}
           </div>
         </div>
       )}

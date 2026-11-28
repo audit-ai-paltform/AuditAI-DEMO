@@ -14,9 +14,11 @@ billingRoutes.get('/billing/invoices', BillingController.getInvoices);
 // Gateway Webhooks and Redirects
 billingRoutes.all('/billing/payu/return', BillingController.handlePayUReturn);
 billingRoutes.post('/billing/razorpay/verify', BillingController.handleRazorpayVerify);
+billingRoutes.post('/billing/qr/verify', BillingController.handleDynamicQrVerify);
 
 // Admin Portal Management Endpoints
 billingRoutes.get('/admin/v1/plans', BillingController.getAdminPlans);
+billingRoutes.put('/admin/v1/plans/:code', BillingController.updatePlanAmount);
 billingRoutes.get('/admin/v1/subscriptions', BillingController.getAllSubscriptions);
 billingRoutes.post('/admin/v1/subscriptions/:id/extend', BillingController.extendSubscription);
 billingRoutes.get('/admin/v1/payments', BillingController.getAllPayments);

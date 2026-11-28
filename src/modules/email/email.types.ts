@@ -65,6 +65,7 @@ export interface EmailPayload {
   provider?: EmailProviderType;
   fromDomain?: string;
   scheduledAt?: string;
+  attachments?: Array<{ filename: string; content: string; contentType?: string }>;
 }
 
 export interface ScheduledEmailJob {

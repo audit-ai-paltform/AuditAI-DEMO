@@ -2,9 +2,10 @@ import React, { useState, useEffect } from "react";
 import {
   Shield, UserCheck, UserX, UserPlus, Search, CheckCircle2,
   AlertCircle, RefreshCw, Mail, Phone, Building2, CreditCard,
-  Clock, Send, BellRing, Users, Lock, Unlock, Sliders, LayoutGrid, Save
+  Clock, Send, BellRing, Users, Lock, Unlock, Sliders, LayoutGrid, Save,
+  Upload, Download, Smartphone, QrCode, X
 } from "lucide-react";
-import { adminPortalApi } from "../lib/api";
+import { adminPortalApi, authApi } from "../lib/api";
 
 const ALL_PLATFORM_FEATURES = [
   { id: "dashboard", label: "Audit Dashboard (with Critical Alerts)" },
@@ -56,6 +57,16 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
   const [selectedMatrixRole, setSelectedMatrixRole] = useState("admin");
   const [savingMatrix, setSavingMatrix] = useState(false);
 
+  // Per-Company Module & Logo State
+  const [companies, setCompanies] = useState([]);
+  const [selectedCompanyId, setSelectedCompanyId] = useState(null);
+  const [newCompanyName, setNewCompanyName] = useState("");
+  const [savingCompany, setSavingCompany] = useState(false);
+
+  // 2FA QR Setup Modal State
+  const [twoFaModal, setTwoFaModal] = useState(null);
+  const [twoFaMap, setTwoFaMap] = useState({});
+
   // New User Modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [newUser, setNewUser] = useState({
@@ -72,7 +83,55 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
   useEffect(() => {
     loadUsers();
     loadRoleMatrix();
+    loadCompanies();
   }, [filterType]);
+
+  async function loadCompanies() {
+    try {
+      const res = await adminPortalApi.getCompanies();
+      const list = res?.data || res;
+      if (Array.isArray(list)) {
+        setCompanies(list);
+        if (!selectedCompanyId && list[0]) setSelectedCompanyId(list[0].id);
+      }
+    } catch {}
+  }
+
+  async function handleToggle2FA(user, provider = "both") {
+    const currentlyEnabled = !!twoFaMap[user.email];
+    const nextEnabled = !currentlyEnabled;
+    setActionLoadingId(user.id);
+    setErrorMsg("");
+    try {
+      const res = await authApi.configure2FA({ email: user.email, enabled: nextEnabled, provider });
+      const data = res?.data || res;
+      setTwoFaMap((prev) => ({ ...prev, [user.email]: nextEnabled }));
+      if (nextEnabled && data?.qr_url) {
+        setTwoFaModal({ ...data, name: user.name });
+      }
+      setSuccessMsg(`2FA (${provider === "both" ? "Google & Microsoft Authenticator" : provider}) ${nextEnabled ? "enabled" : "disabled"} for ${user.email}.`);
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to update 2FA settings");
+    } finally {
+      setActionLoadingId(null);
+    }
+  }
+
+  function handleExportUsersCsv() {
+    if (!filteredUsers.length) return;
+    const headers = ["Name", "Email", "Company", "Type", "Role", "Status"];
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = [headers.join(","), ...filteredUsers.map((u) => [u.name, u.email, u.company_name, u.user_type, u.role, u.status].map(esc).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `auditai-users-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 
   async function loadUsers() {
     setLoading(true);
@@ -224,6 +283,18 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
           >
             <LayoutGrid size={14} /> Role Feature Visibility Matrix
           </button>
+          <button
+            onClick={() => setSubTab("companies")}
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              background: subTab === "companies" ? "linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)" : "#ffffff",
+              color: subTab === "companies" ? "#ffffff" : "#0f172a",
+              border: `1px solid ${subTab === "companies" ? "#0284c7" : "#bae6fd"}`,
+              borderRadius: 999, padding: "8px 16px", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+            }}
+          >
+            <Building2 size={14} /> Company Modules & Logos ({companies.length})
+          </button>
         </div>
       </div>
 
@@ -266,12 +337,21 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
               ))}
             </div>
 
-            <button
-              onClick={() => setShowAddModal(true)}
-              style={{ display: "flex", alignItems: "center", gap: 6, background: "linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)", color: "#ffffff", border: "none", borderRadius: 999, padding: "9px 18px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(2, 132, 199, 0.22)" }}
-            >
-              <UserPlus size={14} /> Grant New Role / Access
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                onClick={handleExportUsersCsv}
+                style={{ display: "flex", alignItems: "center", gap: 6, background: "#FFFFFF", color: "#0284C7", border: "1px solid #BAE6FD", borderRadius: 999, padding: "9px 14px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+              >
+                <Download size={14} /> Export CSV
+              </button>
+              <button
+                onClick={() => setShowAddModal(true)}
+                style={{ display: "flex", alignItems: "center", gap: 6, background: "linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)", color: "#ffffff", border: "none", borderRadius: 999, padding: "9px 18px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(2, 132, 199, 0.22)" }}
+              >
+                <UserPlus size={14} /> Grant New Role / Access
+              </button>
+            </div>
           </div>
 
           {showAddModal && (
@@ -385,6 +465,20 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
                               Allocate Client Admin Panel
                             </button>
                           )}
+                          <button
+                            disabled={actionLoadingId === u.id}
+                            onClick={() => handleToggle2FA(u, "both")}
+                            title="Enable or disable Google & Microsoft Authenticator 2FA"
+                            style={{
+                              display: "inline-flex", alignItems: "center", gap: 4,
+                              background: twoFaMap[u.email] ? "#ECFDF5" : "#E0F2FE",
+                              color: twoFaMap[u.email] ? "#059669" : "#0284C7",
+                              border: `1px solid ${twoFaMap[u.email] ? "#A7F3D0" : "#BAE6FD"}`,
+                              borderRadius: 999, padding: "5px 11px", fontSize: 11.5, fontWeight: 700, cursor: "pointer",
+                            }}
+                          >
+                            <Smartphone size={12} /> {twoFaMap[u.email] ? "2FA Active (Disable)" : "Enable 2FA (G/MS)"}
+                          </button>
                         </td>
                       </tr>
                     );
@@ -474,6 +568,208 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
                   </label>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUBTAB 3: Per-Company / Client Organization Module Control & Logo Upload */}
+      {subTab === "companies" && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 18 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: "#0284C7", textTransform: "uppercase" }}>
+              Select or Add Company / Client Org
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newCompanyName.trim()) return;
+                setSavingCompany(true);
+                try {
+                  const res = await adminPortalApi.upsertCompany({ company_name: newCompanyName.trim() });
+                  const created = res?.data || res;
+                  setNewCompanyName("");
+                  await loadCompanies();
+                  if (created?.id) setSelectedCompanyId(created.id);
+                  setSuccessMsg(`Organization "${created?.company_name}" added.`);
+                } catch (err) {
+                  setErrorMsg(err.message || "Failed to add company");
+                } finally {
+                  setSavingCompany(false);
+                }
+              }}
+              style={{ display: "flex", gap: 6 }}
+            >
+              <input
+                value={newCompanyName}
+                onChange={(e) => setNewCompanyName(e.target.value)}
+                placeholder="New company or client name..."
+                style={{ flex: 1, background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 8, padding: "8px 10px", fontSize: 12.5, color: "#0F172A" }}
+              />
+              <button type="submit" disabled={savingCompany} style={{ background: "#0284C7", color: "#FFFFFF", border: "none", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                Add
+              </button>
+            </form>
+
+            {companies.map((comp) => {
+              const active = comp.id === selectedCompanyId;
+              return (
+                <button
+                  key={comp.id}
+                  onClick={() => setSelectedCompanyId(comp.id)}
+                  style={{
+                    textAlign: "left",
+                    padding: "11px 14px",
+                    borderRadius: 10,
+                    background: active ? "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)" : "#FFFFFF",
+                    color: active ? "#FFFFFF" : "#0F172A",
+                    border: `1px solid ${active ? "#0284C7" : "#BAE6FD"}`,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                  }}
+                >
+                  {comp.logo_url ? (
+                    <img src={comp.logo_url} alt={comp.company_name} style={{ width: 28, height: 28, borderRadius: 6, objectFit: "contain", background: "#FFFFFF", padding: 2 }} />
+                  ) : (
+                    <Building2 size={18} color={active ? "#FFFFFF" : "#0284C7"} />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{comp.company_name}</div>
+                    <div style={{ fontSize: 11, opacity: 0.88 }}>{(comp.enabled_modules || []).length} modules enabled</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {(() => {
+            const comp = companies.find((c) => c.id === selectedCompanyId);
+            if (!comp) return null;
+            return (
+              <div style={{ gridColumn: "span 2", background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 12, padding: 22 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    {comp.logo_url && (
+                      <img src={comp.logo_url} alt={comp.company_name} style={{ width: 44, height: 44, borderRadius: 8, objectFit: "contain", border: "1px solid #BAE6FD", background: "#F8FAFC", padding: 4 }} />
+                    )}
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0F172A" }}>{comp.company_name} — Modules & Branding</h3>
+                      <div style={{ fontSize: 12, color: "#64748B" }}>Enable/disable individual modules and upload the organization logo.</div>
+                    </div>
+                  </div>
+                  <button
+                    disabled={savingCompany}
+                    onClick={async () => {
+                      setSavingCompany(true);
+                      try {
+                        await adminPortalApi.upsertCompany(comp);
+                        setSuccessMsg(`Saved modules & logo for ${comp.company_name}.`);
+                      } catch (err) {
+                        setErrorMsg(err.message || "Failed to save company");
+                      } finally {
+                        setSavingCompany(false);
+                      }
+                    }}
+                    style={{ display: "flex", alignItems: "center", gap: 6, background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)", color: "#FFFFFF", border: "none", borderRadius: 999, padding: "9px 18px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+                  >
+                    <Save size={14} /> {savingCompany ? "Saving..." : "Save Company Settings"}
+                  </button>
+                </div>
+
+                {/* Company Logo Upload */}
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 10, padding: 14, marginBottom: 16, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#E0F2FE", color: "#0284C7", border: "1px solid #BAE6FD", borderRadius: 8, padding: "7px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                    <Upload size={14} /> Upload Company Logo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          setCompanies((prev) => prev.map((c) => (c.id === comp.id ? { ...c, logo_url: String(reader.result || "") } : c)));
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={comp.logo_url || ""}
+                    onChange={(e) => setCompanies((prev) => prev.map((c) => (c.id === comp.id ? { ...c, logo_url: e.target.value } : c)))}
+                    placeholder="Or paste company logo URL..."
+                    style={{ flex: 1, minWidth: 200, background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 8, padding: "7px 10px", fontSize: 12, color: "#0F172A" }}
+                  />
+                </div>
+
+                {/* Module Toggles */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                  {ALL_PLATFORM_FEATURES.map((feat) => {
+                    const enabled = (comp.enabled_modules || []).includes(feat.id);
+                    return (
+                      <label
+                        key={feat.id}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: `1px solid ${enabled ? "#0284C7" : "#E2E8F0"}`,
+                          background: enabled ? "#F0F9FF" : "#F8FAFC",
+                          color: "#0F172A",
+                          cursor: "pointer",
+                          fontSize: 12.5,
+                          fontWeight: enabled ? 700 : 500,
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={() => {
+                            setCompanies((prev) =>
+                              prev.map((c) => {
+                                if (c.id !== comp.id) return c;
+                                const curr = c.enabled_modules || [];
+                                const next = curr.includes(feat.id) ? curr.filter((x) => x !== feat.id) : [...curr, feat.id];
+                                return { ...c, enabled_modules: next };
+                              })
+                            );
+                          }}
+                          style={{ accentColor: "#0284C7", width: 15, height: 15 }}
+                        />
+                        {feat.label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* 2FA Authenticator QR Setup Modal */}
+      {twoFaModal && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 9998, background: "rgba(15, 23, 42, 0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 14, padding: 24, maxWidth: 400, width: "100%", textAlign: "center", position: "relative" }}>
+            <button onClick={() => setTwoFaModal(null)} style={{ position: "absolute", top: 12, right: 12, background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, width: 28, height: 28, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <X size={15} />
+            </button>
+            <QrCode size={28} color="#0284C7" style={{ marginBottom: 8 }} />
+            <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 800, color: "#0F172A" }}>Scan with Google or Microsoft Authenticator</h3>
+            <div style={{ fontSize: 12, color: "#475569", marginBottom: 14 }}>
+              2FA activated for <strong>{twoFaModal.email}</strong>
+            </div>
+            {twoFaModal.qr_url && (
+              <img src={twoFaModal.qr_url} alt="2FA QR Code" style={{ width: 180, height: 180, borderRadius: 10, border: "1px solid #BAE6FD", padding: 6, background: "#FFFFFF", marginBottom: 12 }} />
+            )}
+            <div style={{ background: "#F0F9FF", border: "1px solid #BAE6FD", borderRadius: 8, padding: "8px 12px", fontSize: 11.5, fontFamily: "JetBrains Mono", color: "#0F172A", wordBreak: "break-all" }}>
+              Secret Key: <strong>{twoFaModal.secret}</strong>
             </div>
           </div>
         </div>

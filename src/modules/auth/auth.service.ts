@@ -1,17 +1,20 @@
 import { AuthRepository } from './auth.repository.js';
 import { AuthCrypto } from './auth.crypto.js';
+import { TotpHelper } from './totp.helper.js';
 import { AuthUser, AdminLoginControls, AuthSession } from './auth.types.js';
+import { AdminPortalService } from '../admin-portal/admin-portal.service.js';
 
 export class AuthService {
   /**
-   * Client & Admin Login with email and password
-   * Strictly enforces admin-governed login controls.
+   * Client & Admin Login with email, password, and optional 2FA TOTP code
+   * Automatically resolves assigned role, company branding, and module permissions.
    */
   static async login(
     email: string,
     pass: string,
     ip = '127.0.0.1',
-    _userAgent = 'Web-Browser'
+    _userAgent = 'Web-Browser',
+    totpCode?: string
   ): Promise<AuthSession> {
     const cleanEmail = (email || '').trim().toLowerCase();
     if (!cleanEmail || !pass) {
@@ -85,6 +88,35 @@ export class AuthService {
       throw new Error('Invalid email or password');
     }
 
+    // 4.5. 2FA (Google Authenticator / Microsoft Authenticator) Check
+    if ((user as any).two_factor_enabled) {
+      const secret = (user as any).two_factor_secret;
+      if (!totpCode || !totpCode.trim()) {
+        return {
+          requires_2fa: true,
+          two_factor_provider: (user as any).two_factor_provider || 'both',
+          email: user.email,
+          token: '',
+          user: {
+            id: user.id,
+            email: user.email,
+            role: user.role,
+            full_name: user.full_name,
+            company: user.company,
+            two_factor_enabled: true,
+            two_factor_provider: (user as any).two_factor_provider || 'both',
+            tenant_id: user.tenant_id,
+            status: user.status,
+            login_enabled: user.login_enabled,
+          },
+          expiresIn: 0,
+        };
+      }
+      if (!secret || !TotpHelper.verifyTotpCode(secret, totpCode)) {
+        throw new Error('Invalid 2FA authenticator code. Please check Google or Microsoft Authenticator and try again.');
+      }
+    }
+
     // 5. Successful login: Reset failed attempts, log timestamp and IP
     await AuthRepository.update(user.id, {
       failed_login_attempts: 0,
@@ -92,6 +124,8 @@ export class AuthService {
       last_login_at: new Date().toISOString(),
       last_login_ip: ip,
     });
+
+    const companyOrg = AdminPortalService.getCompanyProfileByName(user.company);
 
     const token = AuthCrypto.signToken({
       userId: user.id,
@@ -108,11 +142,55 @@ export class AuthService {
         role: user.role,
         full_name: user.full_name,
         company: user.company,
+        company_logo: companyOrg?.logo_url || '',
+        company_modules: companyOrg?.enabled_modules,
+        two_factor_enabled: !!(user as any).two_factor_enabled,
+        two_factor_provider: (user as any).two_factor_provider || 'both',
         tenant_id: user.tenant_id,
         status: user.status,
         login_enabled: user.login_enabled,
       },
       expiresIn: controls.session_timeout_hours * 3600,
+    };
+  }
+
+  /**
+   * Configure / Toggle 2FA (Google & Microsoft Authenticator) for a user or email
+   */
+  static async configureTwoFactor(
+    userIdOrEmail: string,
+    enabled: boolean,
+    provider: 'google' | 'microsoft' | 'both' = 'both'
+  ) {
+    let user = await AuthRepository.findById(userIdOrEmail);
+    if (!user) {
+      user = await AuthRepository.findByEmail(userIdOrEmail.toLowerCase());
+    }
+    if (!user) {
+      throw new Error('User not found for 2FA configuration.');
+    }
+
+    const secret = enabled
+      ? ((user as any).two_factor_secret || TotpHelper.generateBase32Secret())
+      : (user as any).two_factor_secret || null;
+
+    await AuthRepository.update(user.id, {
+      two_factor_enabled: enabled,
+      two_factor_provider: provider,
+      two_factor_secret: secret,
+    } as any);
+
+    const otpauth_uri = secret ? TotpHelper.buildOtpAuthUri(user.email, secret) : '';
+    const qr_url = otpauth_uri ? TotpHelper.buildQrCodeImageUrl(otpauth_uri) : '';
+
+    return {
+      user_id: user.id,
+      email: user.email,
+      two_factor_enabled: enabled,
+      two_factor_provider: provider,
+      secret: enabled ? secret : undefined,
+      otpauth_uri: enabled ? otpauth_uri : undefined,
+      qr_url: enabled ? qr_url : undefined,
     };
   }
 

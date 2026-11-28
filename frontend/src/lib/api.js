@@ -87,19 +87,20 @@ async function authHeaders() {
 
 /* -------------------- Dedicated Auth & Admin Controls ------------------ */
 export const authApi = {
-  login: async ({ email, password, role }) => {
+  login: async ({ email, password, totp_code }) => {
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, role }),
+      body: JSON.stringify({ email, password, ...(totp_code ? { totp_code } : {}) }),
     });
     const result = await handleEnvelope(res);
-    if (result.data?.token) {
+    if (result.data?.token && !result.data?.requires_2fa) {
       localStorage.setItem("auditai_token", result.data.token);
       localStorage.setItem("auditai_user", JSON.stringify(result.data.user));
     }
     return result.data;
   },
+  configure2FA: (body) => post("/auth/2fa/configure", body),
   register: async (data) => {
     const res = await fetch(`${API_BASE}/auth/register`, {
       method: "POST",
@@ -298,14 +299,18 @@ export const adminPortalApi = {
   updateRoleFeatures: (role, features) => put("/admin-portal/role-features", { role, features }),
   allocateClientPanel: (userId, clientRole = "client_super_admin") =>
     post("/admin-portal/allocate-client-panel", { userId, clientRole }),
+  getCompanies: () => get("/admin-portal/companies"),
+  upsertCompany: (body) => put("/admin-portal/companies", body),
 };
 
-/* ----------------- Dual Billing & Gateways (PayU + Razorpay) ----------------- */
+/* ----------------- Dual Billing & Gateways (PayU + Razorpay + Dynamic QR) ----------------- */
 export const billingApi = {
   getPublicPlans: () => get("/public/plans"),
   getAdminPlans: () => get("/admin/v1/plans"),
+  updatePlanAmount: (code, price_inr) => put(`/admin/v1/plans/${encodeURIComponent(code)}`, { price_inr }),
   initiateCheckout: (body) => post("/billing/checkout", body),
   verifyRazorpay: (body) => post("/billing/razorpay/verify", body),
+  verifyDynamicQr: (body) => post("/billing/qr/verify", body),
   getSubscription: () => get("/billing/subscription"),
   getAllSubscriptions: () => get("/admin/v1/subscriptions"),
   extendSubscription: (id, days = 30) => post(`/admin/v1/subscriptions/${id}/extend`, { days }),

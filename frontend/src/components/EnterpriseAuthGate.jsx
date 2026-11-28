@@ -1,57 +1,72 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
-  Shield, Lock, Mail, User, Building, Phone, ArrowRight, CheckCircle2,
-  AlertCircle, Sparkles, X, Eye, EyeOff, UserCheck, ShieldCheck, Key
+  ShieldCheck, Lock, Mail, User, Building2, Phone, Eye, EyeOff,
+  AlertCircle, CheckCircle2, X, KeyRound, Smartphone, ArrowRight
 } from "lucide-react";
 import { authApi } from "../lib/api";
 
-export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess, initialRole = "admin" }) {
+export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess }) {
   const [mode, setMode] = useState("login"); // 'login' | 'register'
-  const [role, setRole] = useState(initialRole || "admin"); // 'admin' | 'client'
-  const [email, setEmail] = useState("admin@auditai.io");
-  const [password, setPassword] = useState("Admin@12345");
+  const [step, setStep] = useState("credentials"); // 'credentials' | 'totp'
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [twoFaProvider, setTwoFaProvider] = useState("both");
   const [fullName, setFullName] = useState("");
   const [company, setCompany] = useState("");
   const [phone, setPhone] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  useEffect(() => {
-    if (initialRole) {
-      applyPreset(initialRole);
-    }
-  }, [initialRole, isOpen]);
-
   if (!isOpen) return null;
 
+  function resetAll() {
+    setStep("credentials");
+    setTotpCode("");
+    setError("");
+    setSuccessMsg("");
+  }
+
   async function handleSubmit(e) {
-    e?.preventDefault();
+    e.preventDefault();
     setError("");
     setSuccessMsg("");
     setLoading(true);
 
     try {
       if (mode === "login") {
-        const session = await authApi.login({ email, password, role });
-        const user = session?.user || session || { email, role: role === "admin" ? "super_admin" : "client_viewer", name: email.split("@")[0] };
-        setSuccessMsg("Authentication verified. Redirecting to workspace...");
-        setTimeout(() => {
-          if (onLoginSuccess) onLoginSuccess(user);
-          if (onClose) onClose();
-        }, 350);
+        const session = await authApi.login({
+          email: email.trim(),
+          password,
+          ...(step === "totp" ? { totp_code: totpCode.trim() } : {}),
+        });
+
+        if (session?.requires_2fa) {
+          setTwoFaProvider(session.two_factor_provider || "both");
+          setStep("totp");
+          setSuccessMsg("Password verified. Enter the 6-digit code from Google or Microsoft Authenticator.");
+          return;
+        }
+
+        const user = session?.user || session;
+        if (onLoginSuccess) onLoginSuccess(user);
+        if (onClose) onClose();
       } else {
         const res = await authApi.register({
-          email,
+          email: email.trim(),
           password,
-          full_name: fullName || "Enterprise User",
-          company: company || "Corporate Client",
-          phone,
-          role,
+          full_name: fullName.trim(),
+          company: company.trim(),
+          phone: phone.trim(),
         });
-        setSuccessMsg(res.message || "Registration completed. You may now log in or await admin approval.");
+        setSuccessMsg(
+          (res?.message || "Account created! A welcome confirmation email has been sent.") +
+            " You can now sign in with your email and password."
+        );
         setMode("login");
+        setStep("credentials");
       }
     } catch (err) {
       setError(err.message || "Authentication failed. Please verify your credentials.");
@@ -60,490 +75,308 @@ export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess, in
     }
   }
 
-  function applyPreset(selectedRole) {
-    setError("");
-    setRole(selectedRole);
-    if (selectedRole === "admin") {
-      setEmail("admin@auditai.io");
-      setPassword("Admin@12345");
-    } else {
-      setEmail("client@auditai.io");
-      setPassword("Client@12345");
-    }
-  }
-
   return (
     <div
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 99999,
-        background: "rgba(4, 11, 24, 0.88)",
-        backdropFilter: "blur(12px)",
+        zIndex: 9999,
+        background: "rgba(15, 23, 42, 0.55)",
+        backdropFilter: "blur(6px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: 16,
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && onClose) onClose();
+        fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif",
       }}
     >
       <div
         style={{
-          width: 480,
-          maxWidth: "100%",
-          background: "linear-gradient(145deg, #f0f9ff 0%, #ffffff 50%, #FFFFFF 100%)",
-          border: "1px solid #7dd3fc",
+          width: "100%",
+          maxWidth: 440,
+          background: "#FFFFFF",
+          border: "1px solid #BAE6FD",
           borderRadius: 16,
-          padding: 32,
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 35px rgba(56, 189, 248, 0.15)",
+          boxShadow: "0 24px 60px rgba(15, 23, 42, 0.22)",
+          overflow: "hidden",
           position: "relative",
-          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-          color: "#FFFFFF",
         }}
       >
+        <div style={{ height: 4, background: "linear-gradient(90deg, #0284C7 0%, #1D4ED8 100%)" }} />
+
         {onClose && (
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label="Close login modal"
             style={{
               position: "absolute",
-              top: 18,
-              right: 18,
-              background: "#bae6fd",
-              border: "1px solid #bae6fd",
+              top: 16,
+              right: 16,
+              background: "#F8FAFC",
+              border: "1px solid #CBD5E1",
               borderRadius: 8,
-              width: 32,
-              height: 32,
+              width: 30,
+              height: 30,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#334155",
+              color: "#475569",
               cursor: "pointer",
-              transition: "all 0.2s",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(56, 189, 248, 0.2)";
-              e.currentTarget.style.color = "#ffffff";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "#bae6fd";
-              e.currentTarget.style.color = "#bae6fd";
             }}
           >
             <X size={16} />
           </button>
         )}
 
-        {/* Brand Header */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
-          <div
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 10,
-              background: "linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)",
-              color: "#FFFFFF",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: "0 4px 15px #7dd3fc",
-            }}
-          >
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: 18, fontWeight: 800, fontFamily: "Space Grotesk", letterSpacing: -0.3, display: "flex", alignItems: "center", gap: 8 }}>
-              AuditAI Qalyzer
-              <span style={{ fontSize: 10.5, color: "#0369a1", border: "1px solid #7dd3fc", padding: "2px 6px", borderRadius: 4, textTransform: "uppercase", fontWeight: 700 }}>
-                Enterprise
-              </span>
+        <div style={{ padding: "28px 28px 20px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
+                color: "#FFFFFF",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ShieldCheck size={22} />
             </div>
-            <div style={{ fontSize: 11.5, color: "#334155", marginTop: 2 }}>
-              Secure SSO & Role-Based Access Governance
+            <div>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0F172A", fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}>
+                AuditAI Enterprise Sign In
+              </h2>
+              <div style={{ fontSize: 12, color: "#64748B", marginTop: 2 }}>
+                Dynamic role & organization access · 2FA Protected
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Role Selector Tabs */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            background: "rgba(6, 18, 36, 0.8)",
-            border: "1px solid rgba(96, 165, 250, 0.25)",
-            borderRadius: 10,
-            padding: 4,
-            marginBottom: 20,
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => applyPreset("admin")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              background: role === "admin" ? "linear-gradient(135deg, #0284c7 0%, #2563eb 100%)" : "transparent",
-              color: role === "admin" ? "#ffffff" : "#bae6fd",
-              border: "none",
-              borderRadius: 8,
-              padding: "9px 0",
-              fontSize: 12.5,
-              fontWeight: 700,
-              cursor: "pointer",
-              transition: "all 0.2s ease",
-              boxShadow: role === "admin" ? "0 4px 12px rgba(2, 132, 199, 0.35)" : "none",
-            }}
-          >
-            <Shield size={14} /> Administrator Login
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset("client")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              background: role === "client" ? "linear-gradient(135deg, #0284c7 0%, #2563eb 100%)" : "transparent",
-              color: role === "client" ? "#ffffff" : "#bae6fd",
-              border: "none",
-              borderRadius: 8,
-              padding: "9px 0",
-              fontSize: 12.5,
-              fontWeight: 700,
-              cursor: "pointer",
-              transition: "all 0.2s ease",
-              boxShadow: role === "client" ? "0 4px 12px rgba(2, 132, 199, 0.35)" : "none",
-            }}
-          >
-            <UserCheck size={14} /> Partner / Client Login
-          </button>
-        </div>
-
-        {/* Mode Switcher */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: "#000000" }}>
-            {mode === "login" ? `${role === "admin" ? "Super Administrator" : "Partner / Client"} Portal` : "Register Partner Account"}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "login" ? "register" : "login");
-              setError("");
-              setSuccessMsg("");
-            }}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "#0369a1",
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: "pointer",
-              textDecoration: "underline",
-            }}
-          >
-            {mode === "login" ? "New client? Request access" : "Existing account? Sign in"}
-          </button>
-        </div>
-
-        {/* Alerts */}
-        {error && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 8,
-              background: "rgba(239, 68, 68, 0.15)",
-              border: "1px solid rgba(239, 68, 68, 0.35)",
-              borderRadius: 8,
-              padding: "10px 14px",
-              marginBottom: 16,
-              color: "#fecaca",
-              fontSize: 12.5,
-              lineHeight: 1.4,
-            }}
-          >
-            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1, color: "#dc2626" }} />
-            <div>{error}</div>
-          </div>
-        )}
-
-        {successMsg && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              background: "rgba(16, 185, 129, 0.15)",
-              border: "1px solid rgba(16, 185, 129, 0.35)",
-              borderRadius: 8,
-              padding: "10px 14px",
-              marginBottom: 16,
-              color: "#a7f3d0",
-              fontSize: 12.5,
-            }}
-          >
-            <CheckCircle2 size={16} style={{ color: "#16a34a", flexShrink: 0 }} />
-            <div>{successMsg}</div>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {mode === "register" && (
-            <>
-              <div>
-                <label style={{ display: "block", fontSize: 11.5, color: "#334155", marginBottom: 5, fontWeight: 600 }}>Full Name</label>
-                <div style={{ position: "relative" }}>
-                  <User size={15} style={{ position: "absolute", left: 12, top: 11, color: "#0369a1" }} />
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="E.g. Priya Sharma"
-                    style={{
-                      width: "100%",
-                      background: "rgba(6, 18, 36, 0.8)",
-                      border: "1px solid rgba(96, 165, 250, 0.3)",
-                      borderRadius: 8,
-                      padding: "10px 14px 10px 36px",
-                      color: "#000000",
-                      fontSize: 13,
-                      boxSizing: "border-box",
-                      outline: "none",
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 11.5, color: "#334155", marginBottom: 5, fontWeight: 600 }}>Company / Enterprise Name</label>
-                <div style={{ position: "relative" }}>
-                  <Building size={15} style={{ position: "absolute", left: 12, top: 11, color: "#0369a1" }} />
-                  <input
-                    type="text"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="E.g. Acme Financial Technologies"
-                    style={{
-                      width: "100%",
-                      background: "rgba(6, 18, 36, 0.8)",
-                      border: "1px solid rgba(96, 165, 250, 0.3)",
-                      borderRadius: 8,
-                      padding: "10px 14px 10px 36px",
-                      color: "#000000",
-                      fontSize: 13,
-                      boxSizing: "border-box",
-                      outline: "none",
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 11.5, color: "#334155", marginBottom: 5, fontWeight: 600 }}>Phone Number</label>
-                <div style={{ position: "relative" }}>
-                  <Phone size={15} style={{ position: "absolute", left: 12, top: 11, color: "#0369a1" }} />
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    style={{
-                      width: "100%",
-                      background: "rgba(6, 18, 36, 0.8)",
-                      border: "1px solid rgba(96, 165, 250, 0.3)",
-                      borderRadius: 8,
-                      padding: "10px 14px 10px 36px",
-                      color: "#000000",
-                      fontSize: 13,
-                      boxSizing: "border-box",
-                      outline: "none",
-                    }}
-                  />
-                </div>
-              </div>
-            </>
+          {step === "credentials" && (
+            <div style={{ display: "flex", gap: 6, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 10, padding: 4, marginBottom: 18 }}>
+              <button
+                type="button"
+                onClick={() => { setMode("login"); resetAll(); }}
+                style={{
+                  flex: 1,
+                  padding: "8px 0",
+                  borderRadius: 8,
+                  border: "none",
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: mode === "login" ? "#0284C7" : "transparent",
+                  color: mode === "login" ? "#FFFFFF" : "#334155",
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode("register"); resetAll(); }}
+                style={{
+                  flex: 1,
+                  padding: "8px 0",
+                  borderRadius: 8,
+                  border: "none",
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: mode === "register" ? "#0284C7" : "transparent",
+                  color: mode === "register" ? "#FFFFFF" : "#334155",
+                }}
+              >
+                Create Account
+              </button>
+            </div>
           )}
 
-          <div>
-            <label style={{ display: "block", fontSize: 11.5, color: "#334155", marginBottom: 5, fontWeight: 600 }}>Authorized Email</label>
-            <div style={{ position: "relative" }}>
-              <Mail size={15} style={{ position: "absolute", left: 12, top: 11, color: "#0369a1" }} />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@company.com"
-                style={{
-                  width: "100%",
-                  background: "rgba(6, 18, 36, 0.8)",
-                  border: "1px solid rgba(96, 165, 250, 0.3)",
-                  borderRadius: 8,
-                  padding: "10px 14px 10px 36px",
-                  color: "#000000",
-                  fontSize: 13,
-                  boxSizing: "border-box",
-                  outline: "none",
-                }}
-              />
+          {error && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#FEF2F2", border: "1px solid #FECACA", color: "#DC2626", borderRadius: 8, padding: "9px 12px", fontSize: 12.5, fontWeight: 600, marginBottom: 14 }}>
+              <AlertCircle size={15} style={{ flexShrink: 0 }} />
+              <span>{error}</span>
             </div>
-          </div>
+          )}
 
-          <div>
-            <label style={{ display: "block", fontSize: 11.5, color: "#334155", marginBottom: 5, fontWeight: 600 }}>Password</label>
-            <div style={{ position: "relative" }}>
-              <Lock size={15} style={{ position: "absolute", left: 12, top: 11, color: "#0369a1" }} />
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                style={{
-                  width: "100%",
-                  background: "rgba(6, 18, 36, 0.8)",
-                  border: "1px solid rgba(96, 165, 250, 0.3)",
-                  borderRadius: 8,
-                  padding: "10px 40px 10px 36px",
-                  color: "#000000",
-                  fontSize: 13,
-                  boxSizing: "border-box",
-                  outline: "none",
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: "absolute",
-                  right: 12,
-                  top: 10,
-                  background: "transparent",
-                  border: "none",
-                  color: "#0369a1",
-                  cursor: "pointer",
-                }}
-              >
-                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
+          {successMsg && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#ECFDF5", border: "1px solid #A7F3D0", color: "#059669", borderRadius: 8, padding: "9px 12px", fontSize: 12.5, fontWeight: 600, marginBottom: 14 }}>
+              <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
+              <span>{successMsg}</span>
             </div>
-          </div>
+          )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              marginTop: 8,
-              background: "linear-gradient(135deg, #0284c7 0%, #2563eb 100%)",
-              color: "#FFFFFF",
-              border: "none",
-              borderRadius: 8,
-              padding: "12px 18px",
-              fontSize: 13.5,
-              fontWeight: 700,
-              cursor: loading ? "not-allowed" : "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              boxShadow: "0 4px 15px rgba(2, 132, 199, 0.45)",
-              opacity: loading ? 0.75 : 1,
-              transition: "all 0.2s ease",
-            }}
-          >
-            {loading ? "Authenticating & Loading..." : mode === "login" ? `Sign In as ${role === "admin" ? "Administrator" : "Partner Client"}` : "Submit Access Request"}
-            <ArrowRight size={15} />
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+            {step === "credentials" ? (
+              <>
+                {mode === "register" && (
+                  <>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Full Name</label>
+                      <div style={{ position: "relative" }}>
+                        <User size={14} color="#64748B" style={{ position: "absolute", left: 11, top: 11 }} />
+                        <input
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="e.g. Ananya Sharma"
+                          style={{ width: "100%", padding: "9px 12px 9px 34px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                      <div>
+                        <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Company / Org</label>
+                        <div style={{ position: "relative" }}>
+                          <Building2 size={14} color="#64748B" style={{ position: "absolute", left: 10, top: 11 }} />
+                          <input
+                            required
+                            value={company}
+                            onChange={(e) => setCompany(e.target.value)}
+                            placeholder="Acme Corp"
+                            style={{ width: "100%", padding: "9px 10px 9px 32px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Phone</label>
+                        <div style={{ position: "relative" }}>
+                          <Phone size={14} color="#64748B" style={{ position: "absolute", left: 10, top: 11 }} />
+                          <input
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="+91 98..."
+                            style={{ width: "100%", padding: "9px 10px 9px 32px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
 
-        {/* Demo Fast Login Pills */}
-        <div style={{ marginTop: 20, paddingTop: 14, borderTop: "1px solid rgba(96, 165, 250, 0.2)" }}>
-          <div style={{ fontSize: 10.5, color: "#0369a1", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 700 }}>
-            Platform Employee Panels (1-Click Demo):
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 12 }}>
-            {[
-              { label: "Main Super Admin", email: "admin@auditai.io", pass: "Admin@12345", roleKey: "super_admin" },
-              { label: "Administrator", email: "administrator@auditai.io", pass: "Admin@12345", roleKey: "admin" },
-              { label: "Manager Panel", email: "manager@auditai.io", pass: "Manager@12345", roleKey: "manager" },
-              { label: "Sales Team Panel", email: "sales@auditai.io", pass: "Sales@12345", roleKey: "sales" },
-            ].map((p) => (
-              <button
-                key={p.email}
-                type="button"
-                onClick={async () => {
-                  setEmail(p.email);
-                  setPassword(p.pass);
-                  setRole("admin");
-                  setLoading(true);
-                  setError("");
-                  try {
-                    const session = await authApi.login({ email: p.email, password: p.pass, role: p.roleKey });
-                    const user = session?.user || session || { email: p.email, role: p.roleKey, full_name: p.label };
-                    if (onLoginSuccess) onLoginSuccess(user);
-                    if (onClose) onClose();
-                  } catch (err) {
-                    setError(err.message || "Login failed");
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 6,
-                  background: "#f5faff", border: "1px solid #cfe4ff",
-                  borderRadius: 8, padding: "7px 10px", color: "#000000", fontSize: 11.5, fontWeight: 600, cursor: "pointer",
-                }}
-              >
-                <ShieldCheck size={13} color="#0284c7" /> {p.label}
-              </button>
-            ))}
-          </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Work Email</label>
+                  <div style={{ position: "relative" }}>
+                    <Mail size={14} color="#64748B" style={{ position: "absolute", left: 11, top: 11 }} />
+                    <input
+                      required
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@company.com"
+                      style={{ width: "100%", padding: "9px 12px 9px 34px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
+                    />
+                  </div>
+                </div>
 
-          <div style={{ fontSize: 10.5, color: "#0369a1", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 700 }}>
-            Client Organization Panels (1-Click Demo):
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-            {[
-              { label: "Client Super Admin", email: "client.superadmin@auditai.io", pass: "Client@12345", roleKey: "client_super_admin" },
-              { label: "Client Admin", email: "client.admin@auditai.io", pass: "Client@12345", roleKey: "client_admin" },
-              { label: "Client Manager", email: "client.manager@auditai.io", pass: "Client@12345", roleKey: "client_manager" },
-              { label: "Client Viewer Panel", email: "client@auditai.io", pass: "Client@12345", roleKey: "client" },
-            ].map((p) => (
-              <button
-                key={p.email}
-                type="button"
-                onClick={async () => {
-                  setEmail(p.email);
-                  setPassword(p.pass);
-                  setRole("client");
-                  setLoading(true);
-                  setError("");
-                  try {
-                    const session = await authApi.login({ email: p.email, password: p.pass, role: p.roleKey });
-                    const user = session?.user || session || { email: p.email, role: p.roleKey, full_name: p.label };
-                    if (onLoginSuccess) onLoginSuccess(user);
-                    if (onClose) onClose();
-                  } catch (err) {
-                    setError(err.message || "Login failed");
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 6,
-                  background: "#f5faff", border: "1px solid #cfe4ff",
-                  borderRadius: 8, padding: "7px 10px", color: "#000000", fontSize: 11.5, fontWeight: 600, cursor: "pointer",
-                }}
-              >
-                <UserCheck size={13} color="#0284c7" /> {p.label}
-              </button>
-            ))}
+                <div>
+                  <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Password</label>
+                  <div style={{ position: "relative" }}>
+                    <Lock size={14} color="#64748B" style={{ position: "absolute", left: 11, top: 11 }} />
+                    <input
+                      required
+                      type={showPass ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      style={{ width: "100%", padding: "9px 38px 9px 34px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      style={{ position: "absolute", right: 10, top: 8, background: "none", border: "none", color: "#64748B", cursor: "pointer", padding: 2 }}
+                    >
+                      {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div style={{ background: "#F0F9FF", border: "1px solid #BAE6FD", borderRadius: 12, padding: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                  <Smartphone size={18} color="#0284C7" />
+                  <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>
+                    Two-Factor Authentication (2FA)
+                  </span>
+                </div>
+                <div style={{ fontSize: 12, color: "#334155", marginBottom: 12 }}>
+                  Open{" "}
+                  <strong>
+                    {twoFaProvider === "google"
+                      ? "Google Authenticator"
+                      : twoFaProvider === "microsoft"
+                      ? "Microsoft Authenticator"
+                      : "Google or Microsoft Authenticator"}
+                  </strong>{" "}
+                  and enter the 6-digit verification code for <strong>{email}</strong>.
+                </div>
+                <div style={{ position: "relative" }}>
+                  <KeyRound size={15} color="#0284C7" style={{ position: "absolute", left: 12, top: 12 }} />
+                  <input
+                    required
+                    autoFocus
+                    maxLength={6}
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder="000000"
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px 10px 38px",
+                      background: "#FFFFFF",
+                      border: "1.5px solid #0284C7",
+                      borderRadius: 8,
+                      fontSize: 18,
+                      fontWeight: 700,
+                      letterSpacing: "0.35em",
+                      fontFamily: "'JetBrains Mono', monospace",
+                      color: "#0F172A",
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setStep("credentials"); setTotpCode(""); setError(""); }}
+                  style={{ marginTop: 10, background: "none", border: "none", color: "#0284C7", fontSize: 11.5, fontWeight: 700, cursor: "pointer", padding: 0 }}
+                >
+                  ← Back to Email & Password
+                </button>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                width: "100%",
+                padding: "11px 16px",
+                borderRadius: 10,
+                border: "none",
+                background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
+                color: "#FFFFFF",
+                fontSize: 13.5,
+                fontWeight: 700,
+                cursor: loading ? "not-allowed" : "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                marginTop: 4,
+              }}
+            >
+              {loading
+                ? "Verifying..."
+                : step === "totp"
+                ? "Verify 2FA & Launch Dashboard"
+                : mode === "login"
+                ? "Sign In to Assigned Dashboard"
+                : "Register & Send Welcome Email"}
+              <ArrowRight size={15} />
+            </button>
+          </form>
+
+          <div style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid #E2E8F0", fontSize: 11, color: "#64748B", textAlign: "center" }}>
+            Your role, organization branding, and enabled modules are automatically loaded from your assigned profile.
           </div>
         </div>
       </div>

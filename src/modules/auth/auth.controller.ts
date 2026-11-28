@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { AuthenticatedRequest } from './auth.middleware.js';
+import { EmailService } from '../email/email.service.js';
 
 export class AuthController {
   /**
@@ -8,14 +9,14 @@ export class AuthController {
    */
   static async login(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const { email, password } = req.body;
+      const { email, password, totp_code } = req.body;
       const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
       const userAgent = req.headers['user-agent'] || 'Browser';
 
-      const session = await AuthService.login(email, password, ip, userAgent);
+      const session = await AuthService.login(email, password, ip, userAgent, totp_code);
       res.status(200).json({
         success: true,
-        message: 'Authentication successful',
+        message: session.requires_2fa ? '2FA authenticator code required' : 'Authentication successful',
         data: session,
       });
     } catch (err: any) {
@@ -24,6 +25,28 @@ export class AuthController {
         success: false,
         message: err.message || 'Login failed',
       });
+    }
+  }
+
+  /**
+   * POST /api/v1/auth/2fa/configure (and /admin/users/:id/2fa)
+   */
+  static async configureTwoFactor(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const target = req.params.id || req.body.email || req.body.user_id || req.user?.userId;
+      const { enabled, provider } = req.body;
+      if (!target) {
+        res.status(400).json({ success: false, message: 'User ID or email is required.' });
+        return;
+      }
+      const result = await AuthService.configureTwoFactor(target, Boolean(enabled), provider || 'both');
+      res.status(200).json({
+        success: true,
+        message: `2FA ${enabled ? 'enabled' : 'disabled'} (${provider || 'both'})`,
+        data: result,
+      });
+    } catch (err: any) {
+      res.status(400).json({ success: false, message: err.message || '2FA configuration failed' });
     }
   }
 
@@ -41,6 +64,12 @@ export class AuthController {
         phone,
         role: role === 'admin' ? 'admin' : 'client',
       });
+
+      EmailService.sendWelcomeEmail(
+        email,
+        full_name || email,
+        company || 'AuditAI Partner'
+      ).catch(() => {});
 
       res.status(201).json({
         success: true,

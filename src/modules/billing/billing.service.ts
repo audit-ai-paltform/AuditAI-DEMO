@@ -1,8 +1,17 @@
-import { Plan, Subscription, PaymentOrder, PaymentRecord, InvoiceRecord, GatewayConfig } from './billing.types.js';
+import { Plan, Subscription, PaymentOrder, PaymentRecord, InvoiceRecord, GatewayConfig, DynamicQRConfig, PaymentGateway } from './billing.types.js';
 import { PayUGatewayService } from './payu.service.js';
 import { RazorpayGatewayService } from './razorpay.service.js';
 import { EmailService } from '../email/email.service.js';
 import { supabaseAdminClient } from '../../core/config/supabase.admin.js';
+
+let dynamicQrConfig: DynamicQRConfig = {
+  enabled: true,
+  auto_fallback_when_busy: true,
+  upi_id: 'auditai.enterprise@icici',
+  merchant_name: 'AuditAI Enterprise QA',
+  custom_amount_inr: null,
+  note: 'Automatic fallback when PayU / Razorpay servers are busy',
+};
 
 // Pre-seeded plans in memory
 const memoryPlans: Plan[] = [
@@ -103,36 +112,75 @@ export class BillingService {
     return memoryPlans.find((p) => p.code.toLowerCase() === code.toLowerCase());
   }
 
-  static getGatewayConfigs(): { payu: GatewayConfig; razorpay: GatewayConfig } {
+  static updatePlanAmount(code: string, priceInr: number): Plan | undefined {
+    const plan = this.getPlanByCode(code);
+    if (!plan || !Number.isFinite(priceInr) || priceInr <= 0) return undefined;
+    plan.price_paise = Math.round(priceInr * 100);
+    return plan;
+  }
+
+  static getGatewayConfigs(): { payu: GatewayConfig; razorpay: GatewayConfig; dynamic_qr: DynamicQRConfig } {
     return {
       payu: PayUGatewayService.getConfig(),
       razorpay: RazorpayGatewayService.getConfig(),
+      dynamic_qr: { ...dynamicQrConfig },
     };
   }
 
-  static updateGatewayConfig(gateway: 'payu' | 'razorpay', updates: Partial<GatewayConfig>): GatewayConfig {
+  static updateGatewayConfig(
+    gateway: 'payu' | 'razorpay' | 'dynamic_qr',
+    updates: Partial<GatewayConfig> & Partial<DynamicQRConfig>
+  ): GatewayConfig | DynamicQRConfig {
+    if (gateway === 'dynamic_qr') {
+      dynamicQrConfig = { ...dynamicQrConfig, ...updates };
+      return { ...dynamicQrConfig };
+    }
     if (gateway === 'payu') {
       return PayUGatewayService.updateConfig(updates);
     }
     return RazorpayGatewayService.updateConfig(updates);
   }
 
+  static buildDynamicQrPayload(params: {
+    txnid: string;
+    amountRupees: string;
+    planName: string;
+    reason?: string;
+  }) {
+    const upiId = dynamicQrConfig.upi_id || 'auditai.enterprise@icici';
+    const merchant = dynamicQrConfig.merchant_name || 'AuditAI Enterprise QA';
+    const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(merchant)}&am=${params.amountRupees}&cu=INR&tn=${encodeURIComponent(`${params.planName} (${params.txnid})`)}`;
+    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
+    return {
+      upi_id: upiId,
+      merchant_name: merchant,
+      amount: params.amountRupees,
+      txnid: params.txnid,
+      upi_uri: upiUri,
+      qr_image_url: qrImageUrl,
+      fallback_reason: params.reason || '',
+    };
+  }
+
   /**
-   * Initiate Checkout for either PayU or Razorpay
+   * Initiate Checkout for PayU, Razorpay, or Dynamic QR Fallback
    */
   static async initiateCheckout(params: {
     tenantId: string;
     planCode: string;
-    gateway: 'payu' | 'razorpay';
+    gateway: PaymentGateway;
     customerName: string;
     customerEmail: string;
     customerPhone: string;
+    customAmountInr?: number;
   }): Promise<{
     success: boolean;
-    gateway: 'payu' | 'razorpay';
+    gateway: PaymentGateway;
+    fallback_reason?: string;
     order: PaymentOrder;
     payuPayload?: any;
     razorpayPayload?: any;
+    qrPayload?: any;
     error?: string;
   }> {
     const plan = BillingService.getPlanByCode(params.planCode);
@@ -140,13 +188,20 @@ export class BillingService {
       return { success: false, gateway: params.gateway, order: null as any, error: 'Invalid subscription plan code' };
     }
 
+    const effectivePaise =
+      params.customAmountInr && params.customAmountInr > 0
+        ? Math.round(params.customAmountInr * 100)
+        : dynamicQrConfig.custom_amount_inr && dynamicQrConfig.custom_amount_inr > 0 && params.gateway === 'dynamic_qr'
+        ? Math.round(dynamicQrConfig.custom_amount_inr * 100)
+        : plan.price_paise;
+
     const txnid = `txn_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     const order: PaymentOrder = {
       id: `ord_${Date.now()}`,
       tenant_id: params.tenantId,
       plan_id: plan.id,
       txnid,
-      amount_paise: plan.price_paise,
+      amount_paise: effectivePaise,
       currency: plan.currency,
       gateway: params.gateway,
       status: 'PENDING',
@@ -166,7 +221,35 @@ export class BillingService {
       await supabaseAdminClient.from('payment_orders').insert(order);
     } catch {}
 
-    const amountRupees = (plan.price_paise / 100).toFixed(2);
+    const amountRupees = (effectivePaise / 100).toFixed(2);
+    const payuCfg = PayUGatewayService.getConfig();
+    const rzpCfg = RazorpayGatewayService.getConfig();
+
+    // Direct Dynamic QR or Automatic Fallback when PayU / Razorpay is disabled/busy
+    const shouldFallbackToQr =
+      params.gateway === 'dynamic_qr' ||
+      (params.gateway === 'payu' && !payuCfg.is_active && dynamicQrConfig.enabled && dynamicQrConfig.auto_fallback_when_busy) ||
+      (params.gateway === 'razorpay' && !rzpCfg.is_active && dynamicQrConfig.enabled && dynamicQrConfig.auto_fallback_when_busy);
+
+    if (shouldFallbackToQr) {
+      const reason =
+        params.gateway === 'dynamic_qr'
+          ? 'Dynamic QR Checkout selected'
+          : `${params.gateway.toUpperCase()} server busy/disabled — automatically switched to Dynamic QR Checkout`;
+      order.gateway = 'dynamic_qr';
+      return {
+        success: true,
+        gateway: 'dynamic_qr',
+        fallback_reason: reason,
+        order,
+        qrPayload: this.buildDynamicQrPayload({
+          txnid,
+          amountRupees,
+          planName: plan.name,
+          reason,
+        }),
+      };
+    }
 
     if (params.gateway === 'payu') {
       const hash = PayUGatewayService.generatePaymentHash({
@@ -186,7 +269,7 @@ export class BillingService {
         order,
         payuPayload: {
           actionUrl: PayUGatewayService.getPaymentUrl(),
-          key: PayUGatewayService.getConfig().key_id,
+          key: payuCfg.key_id,
           txnid,
           amount: amountRupees,
           productinfo: plan.name,
@@ -203,37 +286,51 @@ export class BillingService {
       };
     }
 
-    // Razorpay Flow
-    const rzpOrder = await RazorpayGatewayService.createOrder({
-      amountPaise: plan.price_paise,
-      currency: plan.currency,
-      receipt: txnid,
-      notes: {
-        tenantId: params.tenantId,
-        planCode: plan.code,
-        planName: plan.name,
-      },
-    });
-
-    return {
-      success: true,
-      gateway: 'razorpay',
-      order,
-      razorpayPayload: {
-        key: RazorpayGatewayService.getConfig().key_id,
-        orderId: rzpOrder.orderId,
-        amount: plan.price_paise,
+    // Razorpay Flow with automatic Dynamic QR fallback on gateway error
+    try {
+      const rzpOrder = await RazorpayGatewayService.createOrder({
+        amountPaise: effectivePaise,
         currency: plan.currency,
-        name: 'AuditAI Qalyzer',
-        description: `${plan.name} Monthly Subscription`,
-        prefill: {
-          name: params.customerName,
-          email: params.customerEmail,
-          contact: params.customerPhone,
+        receipt: txnid,
+        notes: {
+          tenantId: params.tenantId,
+          planCode: plan.code,
+          customerEmail: params.customerEmail,
         },
-        txnid,
-      },
-    };
+      });
+      return {
+        success: true,
+        gateway: 'razorpay',
+        order,
+        razorpayPayload: {
+          key: rzpCfg.key_id,
+          orderId: (rzpOrder as any).orderId || (rzpOrder as any).id,
+          amount: effectivePaise,
+          currency: plan.currency,
+          name: 'AuditAI Qalyzer',
+          description: `${plan.name} Subscription`,
+          prefill: {
+            name: params.customerName,
+            email: params.customerEmail,
+            contact: params.customerPhone,
+          },
+          txnid,
+        },
+      };
+    } catch {
+      if (dynamicQrConfig.enabled && dynamicQrConfig.auto_fallback_when_busy) {
+        const reason = 'Razorpay server busy — automatically switched to Dynamic QR Checkout';
+        order.gateway = 'dynamic_qr';
+        return {
+          success: true,
+          gateway: 'dynamic_qr',
+          fallback_reason: reason,
+          order,
+          qrPayload: this.buildDynamicQrPayload({ txnid, amountRupees, planName: plan.name, reason }),
+        };
+      }
+      throw new Error('Razorpay checkout unavailable');
+    }
   }
 
   /**
@@ -389,5 +486,61 @@ export class BillingService {
     sub.status = 'ACTIVE';
     sub.updated_at = new Date().toISOString();
     return sub;
+  }
+
+  static async verifyDynamicQrPayment(params: {
+    txnid: string;
+    utrReference?: string;
+  }): Promise<{ success: boolean; payment?: PaymentRecord; invoice?: InvoiceRecord; error?: string }> {
+    const order = memoryOrders.get(params.txnid);
+    if (!order) {
+      return { success: false, error: 'QR payment order not found' };
+    }
+    order.status = 'PAID';
+    const payment: PaymentRecord = {
+      id: `pay_qr_${Date.now()}`,
+      order_id: order.id,
+      tenant_id: order.tenant_id,
+      gateway: 'dynamic_qr',
+      gateway_payment_id: params.utrReference || `UPI_${Date.now()}`,
+      status: 'SUCCESS',
+      amount_paise: order.amount_paise,
+      mode: 'UPI_QR',
+      bank_ref_num: params.utrReference || `UTR${Date.now()}`,
+      verified_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+    };
+    memoryPayments.set(payment.id, payment);
+    const inv: InvoiceRecord = {
+      id: `inv_${Date.now()}`,
+      tenant_id: order.tenant_id,
+      payment_id: payment.id,
+      number: `INV-2026-${++invoiceCounter}`,
+      subtotal_paise: Math.round(order.amount_paise / 1.18),
+      gst_paise: order.amount_paise - Math.round(order.amount_paise / 1.18),
+      total_paise: order.amount_paise,
+      status: 'ISSUED',
+      issued_at: new Date().toISOString(),
+    };
+    memoryInvoices.unshift(inv);
+
+    const plan = memoryPlans.find((p) => p.id === order.plan_id);
+    if (plan) {
+      memorySubscriptions.set(order.tenant_id, {
+        id: `sub_${Date.now()}`,
+        tenant_id: order.tenant_id,
+        plan_id: plan.id,
+        plan_code: plan.code,
+        plan_name: plan.name,
+        status: 'ACTIVE',
+        current_period_start: new Date().toISOString(),
+        current_period_end: new Date(Date.now() + 86400000 * 30).toISOString(),
+        cancel_at_period_end: false,
+        gateway: 'dynamic_qr',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    return { success: true, payment, invoice: inv };
   }
 }

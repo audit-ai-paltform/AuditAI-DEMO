@@ -339,19 +339,44 @@ export function wrapBrandedHtml(title: string, innerHtml: string, cfg: EmailConf
   const sigBeforeFooter = cfg.signature_placement !== 'hidden';
 
   return `
-  <div style="font-family: 'Inter', Arial, sans-serif; background: #061224; padding: 28px; color: #ffffff;">
-    <div style="max-width: 640px; margin: 0 auto; background: #08162d; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; overflow: hidden;">
-      ${logoBlock}
-      <div style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); padding: 18px 28px;">
-        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #e0f2fe; font-weight: bold;">${cfg.from_name}</div>
-        <h2 style="margin: 4px 0 0 0; font-size: 19px; color: #ffffff;">${title}</h2>
+  <div style="font-family: 'Plus Jakarta Sans', 'Inter', Arial, sans-serif; background: #F8FAFC; padding: 32px 16px; color: #0F172A;">
+    <div style="max-width: 640px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);">
+      <div style="height: 5px; background: linear-gradient(90deg, #0284C7 0%, #1D4ED8 100%);"></div>
+      <div style="padding: 20px 28px 16px 28px; border-bottom: 1px solid #E2E8F0; background: #FFFFFF;">
+        ${logoBlock}
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+          <div>
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #0284C7; font-weight: 800;">${cfg.from_name}</div>
+            <h2 style="margin: 4px 0 0 0; font-size: 20px; color: #0F172A; font-weight: 800;">${title}</h2>
+          </div>
+        </div>
       </div>
-      <div style="padding: 26px 28px 14px 28px; font-size: 14.5px; line-height: 1.65; color: #e2e8f0;">
+
+      <div style="padding: 28px; font-size: 14.5px; line-height: 1.7; color: #334155; background: #FFFFFF;">
         ${innerHtml}
       </div>
-      ${sigBeforeFooter ? sigBlock : ''}
-      <div style="padding: 14px 28px; border-top: 1px solid rgba(96, 165, 250, 0.2); font-size: 11px; color: #7dd3fc; background: rgba(6, 18, 36, 0.65);">
-        Automated Governance Notification · Sent via ${cfg.selected_domain} · ISO 9001:2015 & ISO/IEC 27001 Compliant
+
+      ${sigBeforeFooter ? `<div style="padding: 0 28px 18px 28px; background: #FFFFFF; color: #334155;">${sigBlock}</div>` : ''}
+
+      <!-- Corporate Marketing Footer: Social Media, Policies & Disclaimer -->
+      <div style="padding: 22px 28px; border-top: 1px solid #E2E8F0; background: linear-gradient(135deg, #F0F9FF 0%, #F8FAFC 100%); text-align: center;">
+        <div style="margin-bottom: 14px;">
+          <a href="https://linkedin.com" style="display: inline-block; margin: 0 5px; padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #BAE6FD; color: #0284C7; font-size: 11px; font-weight: 700; text-decoration: none;">in LinkedIn</a>
+          <a href="https://x.com" style="display: inline-block; margin: 0 5px; padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #BAE6FD; color: #0F172A; font-size: 11px; font-weight: 700; text-decoration: none;">𝕏 Twitter</a>
+          <a href="https://github.com" style="display: inline-block; margin: 0 5px; padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #BAE6FD; color: #1D4ED8; font-size: 11px; font-weight: 700; text-decoration: none;">⌘ GitHub</a>
+          <a href="http://localhost:3001/" style="display: inline-block; margin: 0 5px; padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid #BAE6FD; color: #059669; font-size: 11px; font-weight: 700; text-decoration: none;">🌐 Portal</a>
+        </div>
+
+        <div style="margin-bottom: 12px; font-size: 11.5px; color: #475569;">
+          <a href="http://localhost:3001/#legal-terms" style="color: #0284C7; text-decoration: none; font-weight: 600; margin: 0 8px;">Terms & Conditions</a> ·
+          <a href="http://localhost:3001/#legal-privacy" style="color: #0284C7; text-decoration: none; font-weight: 600; margin: 0 8px;">Privacy Policy</a> ·
+          <a href="http://localhost:3001/#legal-refund" style="color: #0284C7; text-decoration: none; font-weight: 600; margin: 0 8px;">Refund & SLA Policy</a>
+        </div>
+
+        <div style="font-size: 11px; color: #64748B; line-height: 1.5; max-width: 540px; margin: 0 auto;">
+          This automated corporate communication was sent to your registered address on <strong>${cfg.from_name}</strong> (${cfg.selected_domain}).
+          ISO 9001:2015 & ISO/IEC 27001 Certified Platform. If you received this in error, please contact compliance@${cfg.selected_domain}.
+        </div>
       </div>
     </div>
   </div>`;
@@ -656,6 +681,14 @@ export class EmailService {
               subject: payload.subject,
               html: payload.html,
               text: payload.text || payload.subject,
+              ...(payload.attachments?.length
+                ? {
+                    attachments: payload.attachments.map((att) => ({
+                      filename: att.filename,
+                      content: Buffer.from(att.content, 'utf8').toString('base64'),
+                    })),
+                  }
+                : {}),
             }),
           });
 
@@ -683,6 +716,14 @@ export class EmailService {
               subject: payload.subject,
               htmlContent: payload.html,
               textContent: payload.text || payload.subject,
+              ...(payload.attachments?.length
+                ? {
+                    attachment: payload.attachments.map((att) => ({
+                      name: att.filename,
+                      content: Buffer.from(att.content, 'utf8').toString('base64'),
+                    })),
+                  }
+                : {}),
             }),
           });
 
@@ -743,6 +784,7 @@ export class EmailService {
       provider?: EmailProviderType;
       fromDomain?: string;
       scheduledAt?: string;
+      attachments?: Array<{ filename: string; content: string; contentType?: string }>;
     },
   ) {
     const tpl = activeEmailConfig.templates[templateKey];
@@ -768,6 +810,7 @@ export class EmailService {
       provider: overrides?.provider || tpl.provider,
       fromDomain: overrides?.fromDomain || tpl.from_domain,
       scheduledAt: overrides?.scheduledAt,
+      attachments: overrides?.attachments,
     });
   }
 
@@ -1011,16 +1054,36 @@ export class EmailService {
       // Fallback
     }
 
-    return this.sendFromTemplate('daily_report', targetEmail, {
-      date: new Date().toLocaleDateString(),
-      total_calls: totalCalls,
-      avg_score: avgScore,
-      critical_flags: criticalFlags,
-      active_agents: activeAgents,
-      top_agent: topAgent,
-      enquiries_count: 'Live in Portal',
-      console_url: 'http://localhost:3001/?tab=dashboard',
-    });
+    const reportDate = new Date().toISOString().slice(0, 10);
+    const csvRows = [
+      ['Date', 'Total Calls Audited', 'Average QA Score (%)', 'Critical Flags Open', 'Active Agents', 'Top Agent'],
+      [reportDate, String(totalCalls), String(avgScore), String(criticalFlags), String(activeAgents), topAgent],
+    ];
+    const csvContent = csvRows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+    return this.sendFromTemplate(
+      'daily_report',
+      targetEmail,
+      {
+        date: new Date().toLocaleDateString(),
+        total_calls: totalCalls,
+        avg_score: avgScore,
+        critical_flags: criticalFlags,
+        active_agents: activeAgents,
+        top_agent: topAgent,
+        enquiries_count: 'Live in Portal (CSV Attached)',
+        console_url: 'http://localhost:3001/?tab=dashboard',
+      },
+      {
+        attachments: [
+          {
+            filename: `auditai-daily-report-${reportDate}.csv`,
+            content: csvContent,
+            contentType: 'text/csv',
+          },
+        ],
+      }
+    );
   }
 
   /**

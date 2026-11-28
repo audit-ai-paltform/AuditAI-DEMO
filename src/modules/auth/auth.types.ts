@@ -23,6 +23,9 @@ export interface AuthUser {
   last_login_at?: string | null;
   last_login_ip?: string | null;
   must_change_password?: boolean;
+  two_factor_enabled?: boolean;
+  two_factor_provider?: 'google' | 'microsoft' | 'both';
+  two_factor_secret?: string | null;
   tenant_id: string;
   created_at: string;
   updated_at: string;
@@ -59,6 +62,9 @@ export interface JwtPayload {
 }
 
 export interface AuthSession {
+  requires_2fa?: boolean;
+  two_factor_provider?: 'google' | 'microsoft' | 'both';
+  email?: string;
   token: string;
   user: {
     id: string;
@@ -66,6 +72,10 @@ export interface AuthSession {
     role: UserRole;
     full_name: string;
     company?: string;
+    company_logo?: string;
+    company_modules?: string[];
+    two_factor_enabled?: boolean;
+    two_factor_provider?: 'google' | 'microsoft' | 'both';
     tenant_id: string;
     status: UserStatus;
     login_enabled: boolean;

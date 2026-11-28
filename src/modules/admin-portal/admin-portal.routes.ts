@@ -30,3 +30,7 @@ adminPortalRoutes.post('/admin-portal/send-payment-reminder', AdminPortalControl
 adminPortalRoutes.get('/admin-portal/role-features', AdminPortalController.getRoleFeatures);
 adminPortalRoutes.put('/admin-portal/role-features', AdminPortalController.updateRoleFeatures);
 adminPortalRoutes.post('/admin-portal/allocate-client-panel', AdminPortalController.allocateClientPanel);
+
+// Per-Company / Organization Module Access & Logo Upload
+adminPortalRoutes.get('/admin-portal/companies', AdminPortalController.listCompanies);
+adminPortalRoutes.put('/admin-portal/companies', AdminPortalController.upsertCompany);

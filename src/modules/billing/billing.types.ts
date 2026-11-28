@@ -23,7 +23,16 @@ export type SubscriptionStatus =
   | 'SUSPENDED'
   | 'REFUNDED';
 
-export type PaymentGateway = 'payu' | 'razorpay';
+export type PaymentGateway = 'payu' | 'razorpay' | 'dynamic_qr';
+
+export interface DynamicQRConfig {
+  enabled: boolean;
+  auto_fallback_when_busy: boolean;
+  upi_id: string;
+  merchant_name: string;
+  custom_amount_inr?: number | null;
+  note?: string;
+}
 
 export interface Subscription {
   id: string;

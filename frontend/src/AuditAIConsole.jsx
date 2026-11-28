@@ -895,13 +895,21 @@ const SETTINGS_NAV_ITEMS = [
   { id: "payu_billing", label: "PayU & Razorpay Billing", Icon: CreditCard },
 ];
 
-function navGroupsFor(_setupState, userRole = "super_admin", roleFeaturesMap = null) {
+function navGroupsFor(_setupState, userRole = "super_admin", roleFeaturesMap = null, companyModules = null) {
   const normalizedRole = userRole === "admin" ? "super_admin" : userRole;
-  const allowedIds = roleFeaturesMap && Array.isArray(roleFeaturesMap[normalizedRole])
+  const roleAllowed = roleFeaturesMap && Array.isArray(roleFeaturesMap[normalizedRole])
     ? new Set(roleFeaturesMap[normalizedRole])
     : null;
+  const compAllowed = Array.isArray(companyModules) && companyModules.length > 0
+    ? new Set(companyModules)
+    : null;
 
-  const filterItems = (items) => (allowedIds ? items.filter((it) => allowedIds.has(it.id)) : items);
+  const filterItems = (items) =>
+    items.filter((it) => {
+      if (roleAllowed && !roleAllowed.has(it.id)) return false;
+      if (compAllowed && !compAllowed.has(it.id)) return false;
+      return true;
+    });
 
   const groups = [
     { title: "OVERVIEW & REPORTS", items: filterItems(CORE_NAV_ITEMS) },
@@ -5274,7 +5282,7 @@ export default function AuditAIConsole() {
           )}
 
           <nav style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
-            {navGroupsFor(tenantConfig?.setup_state, currentUser?.role, roleFeatures).map((group, gIdx) => {
+            {navGroupsFor(tenantConfig?.setup_state, currentUser?.role, roleFeatures, currentUser?.company_modules).map((group, gIdx) => {
               const isGroupCollapsed = !!collapsedGroups[group.title];
               return (
               <div key={group.title || gIdx} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -5396,9 +5404,18 @@ export default function AuditAIConsole() {
                 {fullscreenPane ? <Minus size={13} /> : <Plus size={13} />}
                 <span>{fullscreenPane ? "Minimize" : "Maximize"}</span>
               </button>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                {currentUser?.company_logo && (
+                  <img
+                    src={currentUser.company_logo}
+                    alt={currentUser.company || "Company Logo"}
+                    style={{ width: 24, height: 24, borderRadius: 6, objectFit: "contain", background: "#FFFFFF", border: "1px solid #BAE6FD", flexShrink: 0 }}
+                  />
+                )}
                 <span style={{ color: "#64748B", fontSize: 12 }}>Workspace:</span>
-                <span style={{ color: "#0F172A", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>NA Enterprise</span>
+                <span style={{ color: "#0F172A", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {currentUser?.company || "NA Enterprise"}
+                </span>
               </div>
 
               {/* Architecture Badges */}
@@ -5552,7 +5569,7 @@ export default function AuditAIConsole() {
 
         <AskAuditAIChatbot
           currentUser={currentUser}
-          allowedTabs={navGroupsFor(tenantConfig?.setup_state, currentUser?.role, roleFeatures).flatMap((g) => g.items.map((i) => i.id))}
+          allowedTabs={navGroupsFor(tenantConfig?.setup_state, currentUser?.role, roleFeatures, currentUser?.company_modules).flatMap((g) => g.items.map((i) => i.id))}
           onNavigate={(targetTab) => setTab(targetTab)}
           onActionExecuted={(act) => {
             if (act === "refresh_agents") loadData();
@@ -5570,6 +5587,9 @@ export default function AuditAIConsole() {
           onLoginSuccess={(u) => {
             setCurrentUser(u);
             setShowAuthGate(false);
+            const nextGroups = navGroupsFor(tenantConfig?.setup_state, u?.role, roleFeatures, u?.company_modules);
+            const firstTab = nextGroups?.[0]?.items?.[0]?.id || "dashboard";
+            setTab(firstTab);
           }}
         />
       </div>

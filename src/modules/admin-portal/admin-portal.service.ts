@@ -894,6 +894,102 @@ export class AdminPortalService {
     return this.getRoleFeatures();
   }
 
+  private static companyProfilesStore: Array<{
+    id: string;
+    company_name: string;
+    logo_url: string;
+    enabled_modules: string[];
+    two_factor_required: boolean;
+    updated_at: string;
+  }> = [
+    {
+      id: 'comp_auditai_global',
+      company_name: 'AuditAI Global Operations',
+      logo_url: '',
+      enabled_modules: [
+        'dashboard', 'alerts', 'sales_forecasting', 'data_fishing', 'knowledge_hub',
+        'sop_parameters', 'scores', 'chattest', 'agents', 'qctools', 'csvupload',
+        'reports', 'audittrail', 'crm_setup', 'settings', 'cloudflare_db', 'payu_billing',
+        'admin_home_cms', 'admin_access', 'admin_search', 'admin_enquiries',
+        'admin_subscriptions', 'admin_email', 'admin_team', 'admin_activity', 'admin_users',
+      ],
+      two_factor_required: false,
+      updated_at: new Date().toISOString(),
+    },
+    {
+      id: 'comp_acme_telephony',
+      company_name: 'Acme Telephony Pvt Ltd',
+      logo_url: '',
+      enabled_modules: [
+        'dashboard', 'alerts', 'sop_parameters', 'scores', 'chattest',
+        'agents', 'qctools', 'csvupload', 'reports', 'audittrail', 'crm_setup', 'settings', 'payu_billing', 'admin_access',
+      ],
+      two_factor_required: false,
+      updated_at: new Date().toISOString(),
+    },
+    {
+      id: 'comp_apex_fintech',
+      company_name: 'Apex FinTech Corp',
+      logo_url: '',
+      enabled_modules: [
+        'dashboard', 'scores', 'reports', 'agents', 'sop_parameters', 'payu_billing',
+      ],
+      two_factor_required: true,
+      updated_at: new Date().toISOString(),
+    },
+  ];
+
+  static getCompanyProfiles() {
+    return JSON.parse(JSON.stringify(this.companyProfilesStore));
+  }
+
+  static getCompanyProfileByName(name?: string) {
+    if (!name) return undefined;
+    const low = name.trim().toLowerCase();
+    return this.companyProfilesStore.find((c) => c.company_name.toLowerCase() === low);
+  }
+
+  static upsertCompanyProfile(input: {
+    id?: string;
+    company_name: string;
+    logo_url?: string;
+    enabled_modules?: string[];
+    two_factor_required?: boolean;
+  }) {
+    const cleanName = (input.company_name || '').trim();
+    if (!cleanName) throw new Error('Company or organization name is required.');
+
+    const idx = this.companyProfilesStore.findIndex(
+      (c) => (input.id && c.id === input.id) || c.company_name.toLowerCase() === cleanName.toLowerCase()
+    );
+
+    if (idx !== -1) {
+      const existing = this.companyProfilesStore[idx]!;
+      this.companyProfilesStore[idx] = {
+        ...existing,
+        company_name: cleanName,
+        logo_url: input.logo_url !== undefined ? input.logo_url : existing.logo_url,
+        enabled_modules: Array.isArray(input.enabled_modules) ? [...new Set(input.enabled_modules)] : existing.enabled_modules,
+        two_factor_required: input.two_factor_required !== undefined ? input.two_factor_required : existing.two_factor_required,
+        updated_at: new Date().toISOString(),
+      };
+      return this.companyProfilesStore[idx]!;
+    }
+
+    const created = {
+      id: `comp_${Date.now()}`,
+      company_name: cleanName,
+      logo_url: input.logo_url || '',
+      enabled_modules: Array.isArray(input.enabled_modules)
+        ? [...new Set(input.enabled_modules)]
+        : ['dashboard', 'scores', 'reports', 'agents', 'sop_parameters'],
+      two_factor_required: Boolean(input.two_factor_required),
+      updated_at: new Date().toISOString(),
+    };
+    this.companyProfilesStore.unshift(created);
+    return created;
+  }
+
   static allocateClientPanel(userId: string, clientRole: string = 'client_super_admin'): {
     success: boolean;
     message: string;
