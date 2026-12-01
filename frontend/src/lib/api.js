@@ -5,7 +5,7 @@
  */
 import { supabase } from "./supabaseClient";
 
-const API_BASE = "/api";
+const API_BASE = import.meta.env.VITE_API_BASE || "/api";
 const TENANT_ID = import.meta.env.VITE_TENANT_ID || "00000000-0000-0000-0000-000000000001";
 
 function withTenant(params = {}) {
@@ -13,14 +13,19 @@ function withTenant(params = {}) {
 }
 
 async function handleEnvelope(res) {
+  const ct = res.headers.get("content-type") || "";
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
-    try {
-      const body = await res.json();
-      // Two backend error shapes: { message } and { error: { message } }.
-      message = body?.message || body?.error?.message || (typeof body?.error === "string" ? body.error : message);
-    } catch { /* non-JSON error body */ }
+    if (ct.includes("application/json")) {
+      try {
+        const body = await res.json();
+        message = body?.message || body?.error?.message || (typeof body?.error === "string" ? body.error : message);
+      } catch { /* non-JSON error body */ }
+    }
     throw new Error(message);
+  }
+  if (!ct.includes("application/json")) {
+    throw new Error("Backend API unavailable on static host");
   }
   return res.json();
 }
