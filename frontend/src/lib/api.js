@@ -223,7 +223,7 @@ export const callsApi = {
   /** Tenant-scoped, paginated call list from the backend (never a raw table read). */
   list: (params = {}) => getList("/calls", { client_id: TENANT_ID, limit: 200, ...params }),
   get: (id) => get(`/calls/${id}`),
-  update: (id, patch) => patch(`/calls/${id}`, patch),
+  update: (id, data) => patch(`/calls/${id}`, data),
   events: (callId) => get(`/calls/${callId}/events`),
   /** Tenant-wide real backend event log for the Audit Trail screen. */
   recentEvents: (limit = 100) => getList("/calls/events/recent", { limit }),
@@ -238,7 +238,7 @@ export const callsApi = {
 export const agentsApi = {
   list: (params = {}) => getList("/agents", { client_id: TENANT_ID, limit: 200, ...params }),
   create: (body) => post("/agents", { client_id: TENANT_ID, ...body }),
-  update: (id, patch) => patch(`/agents/${id}`, patch),
+  update: (id, data) => patch(`/agents/${id}`, data),
   remove: (id) => del(`/agents/${id}`),
   getInactivityConfig: () => get("/agents/inactivity-config"),
   updateInactivityConfig: (body) => put("/agents/inactivity-config", body),
@@ -248,7 +248,7 @@ export const agentsApi = {
 export const parametersApi = {
   list: (params = {}) => getList("/parameters", { client_id: TENANT_ID, limit: 200, ...params }),
   create: (body) => post("/parameters", { client_id: TENANT_ID, ...body }),
-  update: (id, patch) => patch(`/parameters/${id}`, patch),
+  update: (id, data) => patch(`/parameters/${id}`, data),
   remove: (id) => del(`/parameters/${id}`),
   /** Server-side AI suggestion. Throws with the real reason if Gemini is unavailable. */
   suggest: (currentParameters = []) => post("/parameters/ai-suggest", { currentParameters }),
@@ -257,7 +257,7 @@ export const parametersApi = {
 export const scriptsApi = {
   list: (params = {}) => getList("/scripts", { client_id: TENANT_ID, limit: 200, ...params }),
   create: (body) => post("/scripts", { client_id: TENANT_ID, ...body }),
-  update: (id, patch) => patch(`/scripts/${id}`, patch),
+  update: (id, data) => patch(`/scripts/${id}`, data),
   remove: (id) => del(`/scripts/${id}`),
   /** Returns { rules: [{ rule, suggestedWeight }] } extracted from real script text. */
   extractRules: (scriptText) => post("/scripts/extract-rules", { scriptText }),
@@ -294,10 +294,10 @@ export const homeCmsApi = {
 
 export const adminPortalApi = {
   getEnquiries: (status = "ALL") => get("/admin-portal/enquiries", { status }),
-  updateEnquiry: (id, patch) => patch(`/admin-portal/enquiries/${id}`, patch),
+  updateEnquiry: (id, data) => patch(`/admin-portal/enquiries/${id}`, data),
   getAccessUsers: (type) => get("/admin-portal/access-control", type ? { type } : {}),
   addAccessUser: (body) => post("/admin-portal/access-control", body),
-  updateUserAccess: (id, patch) => patch(`/admin-portal/access-control/${id}`, patch),
+  updateUserAccess: (id, data) => patch(`/admin-portal/access-control/${id}`, data),
   universalSearch: (q = "") => get("/admin-portal/universal-search", { q }),
   sendPaymentReminder: (userId) => post("/admin-portal/send-payment-reminder", { userId }),
   getRoleFeatures: () => get("/admin-portal/role-features"),

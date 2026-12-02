@@ -6,28 +6,17 @@ import {
 import { authApi } from "../lib/api";
 
 export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess }) {
-  const [mode, setMode] = useState("login"); // 'login' | 'register'
   const [step, setStep] = useState("credentials"); // 'credentials' | 'totp'
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [twoFaProvider, setTwoFaProvider] = useState("both");
-  const [fullName, setFullName] = useState("");
-  const [company, setCompany] = useState("");
-  const [phone, setPhone] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
   if (!isOpen) return null;
-
-  function resetAll() {
-    setStep("credentials");
-    setTotpCode("");
-    setError("");
-    setSuccessMsg("");
-  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -36,38 +25,22 @@ export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess }) 
     setLoading(true);
 
     try {
-      if (mode === "login") {
-        const session = await authApi.login({
-          email: email.trim(),
-          password,
-          ...(step === "totp" ? { totp_code: totpCode.trim() } : {}),
-        });
+      const session = await authApi.login({
+        email: email.trim(),
+        password,
+        ...(step === "totp" ? { totp_code: totpCode.trim() } : {}),
+      });
 
-        if (session?.requires_2fa) {
-          setTwoFaProvider(session.two_factor_provider || "both");
-          setStep("totp");
-          setSuccessMsg("Password verified. Enter the 6-digit code from Google or Microsoft Authenticator.");
-          return;
-        }
-
-        const user = session?.user || session;
-        if (onLoginSuccess) onLoginSuccess(user);
-        if (onClose) onClose();
-      } else {
-        const res = await authApi.register({
-          email: email.trim(),
-          password,
-          full_name: fullName.trim(),
-          company: company.trim(),
-          phone: phone.trim(),
-        });
-        setSuccessMsg(
-          (res?.message || "Account created! A welcome confirmation email has been sent.") +
-            " You can now sign in with your email and password."
-        );
-        setMode("login");
-        setStep("credentials");
+      if (session?.requires_2fa) {
+        setTwoFaProvider(session.two_factor_provider || "both");
+        setStep("totp");
+        setSuccessMsg("Password verified. Enter the 6-digit code from Google or Microsoft Authenticator.");
+        return;
       }
+
+      const user = session?.user || session;
+      if (onLoginSuccess) onLoginSuccess(user);
+      if (onClose) onClose();
     } catch (err) {
       setError(err.message || "Authentication failed. Please verify your credentials.");
     } finally {
@@ -154,45 +127,6 @@ export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess }) 
             </div>
           </div>
 
-          {step === "credentials" && (
-            <div style={{ display: "flex", gap: 6, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 10, padding: 4, marginBottom: 18 }}>
-              <button
-                type="button"
-                onClick={() => { setMode("login"); resetAll(); }}
-                style={{
-                  flex: 1,
-                  padding: "8px 0",
-                  borderRadius: 8,
-                  border: "none",
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  background: mode === "login" ? "#0284C7" : "transparent",
-                  color: mode === "login" ? "#FFFFFF" : "#334155",
-                }}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => { setMode("register"); resetAll(); }}
-                style={{
-                  flex: 1,
-                  padding: "8px 0",
-                  borderRadius: 8,
-                  border: "none",
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  background: mode === "register" ? "#0284C7" : "transparent",
-                  color: mode === "register" ? "#FFFFFF" : "#334155",
-                }}
-              >
-                Create Account
-              </button>
-            </div>
-          )}
-
           {error && (
             <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#FEF2F2", border: "1px solid #FECACA", color: "#DC2626", borderRadius: 8, padding: "9px 12px", fontSize: 12.5, fontWeight: 600, marginBottom: 14 }}>
               <AlertCircle size={15} style={{ flexShrink: 0 }} />
@@ -210,51 +144,6 @@ export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess }) 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 13 }}>
             {step === "credentials" ? (
               <>
-                {mode === "register" && (
-                  <>
-                    <div>
-                      <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Full Name</label>
-                      <div style={{ position: "relative" }}>
-                        <User size={14} color="#64748B" style={{ position: "absolute", left: 11, top: 11 }} />
-                        <input
-                          required
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Ananya Sharma"
-                          style={{ width: "100%", padding: "9px 12px 9px 34px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
-                        />
-                      </div>
-                    </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                      <div>
-                        <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Company / Org</label>
-                        <div style={{ position: "relative" }}>
-                          <Building2 size={14} color="#64748B" style={{ position: "absolute", left: 10, top: 11 }} />
-                          <input
-                            required
-                            value={company}
-                            onChange={(e) => setCompany(e.target.value)}
-                            placeholder="Acme Corp"
-                            style={{ width: "100%", padding: "9px 10px 9px 32px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Phone</label>
-                        <div style={{ position: "relative" }}>
-                          <Phone size={14} color="#64748B" style={{ position: "absolute", left: 10, top: 11 }} />
-                          <input
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            placeholder="+91 98..."
-                            style={{ width: "100%", padding: "9px 10px 9px 32px", background: "#F8FAFC", border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 13, color: "#0F172A" }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-
                 <div>
                   <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Work Email</label>
                   <div style={{ position: "relative" }}>
@@ -368,9 +257,7 @@ export default function EnterpriseAuthGate({ isOpen, onClose, onLoginSuccess }) 
                 ? "Verifying..."
                 : step === "totp"
                 ? "Verify 2FA & Launch Dashboard"
-                : mode === "login"
-                ? "Sign In to Assigned Dashboard"
-                : "Register & Send Welcome Email"}
+                : "Sign In with Email & Password"}
               <ArrowRight size={15} />
             </button>
           </form>
