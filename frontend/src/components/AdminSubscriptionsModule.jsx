@@ -25,21 +25,17 @@ export default function AdminSubscriptionsModule() {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  // Gateway Config State
+  // Gateway Config State (keys & salts are encrypted server-side and never exposed to UI)
   const [gatewayConfigs, setGatewayConfigs] = useState({
     payu: {
-      key_id: "mYj1P3",
-      key_secret: "",
-      is_test_mode: true,
+      is_test_mode: false,
       active: true,
-      webhook_secret: "",
+      configured: true,
     },
     razorpay: {
-      key_id: "rzp_test_AuditAI2026",
-      key_secret: "",
       is_test_mode: true,
       active: true,
-      webhook_secret: "",
+      configured: true,
     },
   });
 
@@ -270,62 +266,15 @@ export default function AdminSubscriptionsModule() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 13, color: "#334155", marginBottom: 6, fontWeight: 600 }}>
-                  Merchant Key (key)
-                </label>
-                <div style={{ position: "relative" }}>
-                  <input
-                    type="text"
-                    value={gatewayConfigs.payu?.key_id || ""}
-                    onChange={(e) =>
-                      setGatewayConfigs({
-                        ...gatewayConfigs,
-                        payu: { ...gatewayConfigs.payu, key_id: e.target.value },
-                      })
-                    }
-                    placeholder="Enter PayU Merchant Key"
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      background: "#f0f9ff",
-                      border: "1px solid #FFFFFF",
-                      borderRadius: 8,
-                      padding: "10px 14px",
-                      color: "#000000",
-                      fontSize: 14,
-                      outline: "none",
-                    }}
-                  />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#ecfdf5", padding: "12px 16px", borderRadius: 8, border: "1px solid #a7f3d0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Lock size={15} color="#059669" />
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#065f46" }}>Credentials Managed in Cloudflare Secrets</div>
+                    <div style={{ fontSize: 11.5, color: "#047857" }}>Merchant Key &amp; SHA-512 Salt are encrypted server-side and hidden from UI.</div>
+                  </div>
                 </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 13, color: "#334155", marginBottom: 6, fontWeight: 600 }}>
-                  Merchant Salt / Secret
-                </label>
-                <input
-                  type="password"
-                  value={gatewayConfigs.payu?.key_secret || ""}
-                  onChange={(e) =>
-                    setGatewayConfigs({
-                      ...gatewayConfigs,
-                      payu: { ...gatewayConfigs.payu, key_secret: e.target.value },
-                    })
-                  }
-                  placeholder="Enter PayU Salt"
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#f0f9ff",
-                    border: "1px solid #FFFFFF",
-                    borderRadius: 8,
-                    padding: "10px 14px",
-                    color: "#000000",
-                    fontSize: 14,
-                    outline: "none",
-                  }}
-                />
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#059669", background: "#ffffff", padding: "3px 8px", borderRadius: 6, border: "1px solid #a7f3d0" }}>SECURE</span>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f0f9ff", padding: "12px 16px", borderRadius: 8, border: "1px solid #FFFFFF" }}>
@@ -411,60 +360,15 @@ export default function AdminSubscriptionsModule() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 13, color: "#334155", marginBottom: 6, fontWeight: 600 }}>
-                  Razorpay Key ID (rzp_test_... or rzp_live_...)
-                </label>
-                <input
-                  type="text"
-                  value={gatewayConfigs.razorpay?.key_id || ""}
-                  onChange={(e) =>
-                    setGatewayConfigs({
-                      ...gatewayConfigs,
-                      razorpay: { ...gatewayConfigs.razorpay, key_id: e.target.value },
-                    })
-                  }
-                  placeholder="Enter Razorpay Key ID"
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#f0f9ff",
-                    border: "1px solid #FFFFFF",
-                    borderRadius: 8,
-                    padding: "10px 14px",
-                    color: "#000000",
-                    fontSize: 14,
-                    outline: "none",
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 13, color: "#334155", marginBottom: 6, fontWeight: 600 }}>
-                  Razorpay Key Secret
-                </label>
-                <input
-                  type="password"
-                  value={gatewayConfigs.razorpay?.key_secret || ""}
-                  onChange={(e) =>
-                    setGatewayConfigs({
-                      ...gatewayConfigs,
-                      razorpay: { ...gatewayConfigs.razorpay, key_secret: e.target.value },
-                    })
-                  }
-                  placeholder="Enter Razorpay Key Secret"
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#f0f9ff",
-                    border: "1px solid #FFFFFF",
-                    borderRadius: 8,
-                    padding: "10px 14px",
-                    color: "#000000",
-                    fontSize: 14,
-                    outline: "none",
-                  }}
-                />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#ecfdf5", padding: "12px 16px", borderRadius: 8, border: "1px solid #a7f3d0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Lock size={15} color="#059669" />
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#065f46" }}>Credentials Managed in Cloudflare Secrets</div>
+                    <div style={{ fontSize: 11.5, color: "#047857" }}>Razorpay Key ID &amp; Secret are encrypted server-side and hidden from UI.</div>
+                  </div>
+                </div>
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#059669", background: "#ffffff", padding: "3px 8px", borderRadius: 6, border: "1px solid #a7f3d0" }}>SECURE</span>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f0f9ff", padding: "12px 16px", borderRadius: 8, border: "1px solid #FFFFFF" }}>

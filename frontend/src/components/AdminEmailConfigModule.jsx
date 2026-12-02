@@ -26,6 +26,85 @@ import {
 } from "lucide-react";
 import { emailAdminApi } from "../lib/api";
 
+const FALLBACK_TEMPLATES = {
+  enquiry_submitted: {
+    label: "Enterprise Enquiry Confirmation",
+    recipientType: "Prospect / Client",
+    enabled: true,
+    subject: "Welcome to AuditAI Enterprise — Enquiry Received ({{company}})",
+    body: "Hello {{name}},\n\nThank you for connecting with AuditAI Qalyzer Enterprise regarding the {{plan}} plan for {{company}}.\n\nOur ISO-27001 QA specialists have logged your request and will share your tailored onboarding workspace shortly.",
+    cc: "",
+    bcc: "",
+    provider: "",
+    from_domain: "auditai.in",
+  },
+  welcome_onboarding: {
+    label: "Welcome & Role Provisioning",
+    recipientType: "New User / Admin",
+    enabled: true,
+    subject: "Welcome to AuditAI Enterprise Portal — Your {{role}} Access is Ready",
+    body: "Hello {{name}},\n\nYour AuditAI Enterprise account for {{company}} has been provisioned with {{role}} access.\n\nSign in using your registered work email and enable 2FA (Google or Microsoft Authenticator) from your governance dashboard.",
+    cc: "",
+    bcc: "",
+    provider: "",
+    from_domain: "auditai.in",
+  },
+  daily_qa_report: {
+    label: "Daily QA Audit Summary + CSV",
+    recipientType: "Super Admin & Managers",
+    enabled: true,
+    subject: "AuditAI Daily QA Governance Report & CSV Export — {{date}}",
+    body: "Hello {{name}},\n\nPlease find attached your automated Daily QA Governance CSV report.\n\nAll call scores, critical compliance flags, and agent QA metrics have been synced to Cloudflare D1 & R2.",
+    cc: "",
+    bcc: "",
+    provider: "",
+    from_domain: "auditai.in",
+  },
+  critical_alert: {
+    label: "Critical Compliance Flag Alert",
+    recipientType: "QA Operations & Super Admin",
+    enabled: true,
+    subject: "[CRITICAL ALERT] Compliance Violation Detected on Call {{call_id}}",
+    body: "Attention {{name}},\n\nA critical compliance threshold breach was detected by Qalyzer AI.\n\nPlease review the call transcript and Root Cause Analysis immediately in your AuditAI Dashboard.",
+    cc: "",
+    bcc: "",
+    provider: "",
+    from_domain: "auditai.in",
+  },
+  payment_reminder: {
+    label: "Subscription Renewal & Invoice Link",
+    recipientType: "Client Billing Contact",
+    enabled: true,
+    subject: "Action Required: AuditAI {{plan}} Subscription Renewal",
+    body: "Hello {{name}},\n\nYour {{plan}} subscription for {{company}} is due for renewal.\n\nUse the secure PayU / UPI checkout link below to keep your QA pipelines active without interruption.",
+    cc: "",
+    bcc: "",
+    provider: "",
+    from_domain: "auditai.in",
+  },
+};
+
+function buildLocalPreviewHtml({ subject, body, logo_url, signature_html, from_name, selected_domain }) {
+  const safeBody = String(body || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
+  return `<div style="background:#f8fafc;padding:18px;font-family:Inter,Arial,sans-serif;color:#0f172a;">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <div style="padding:18px 22px;border-bottom:3px solid #0284c7;background:#ffffff;">
+        ${logo_url ? `<img src="${logo_url}" alt="${from_name}" style="max-height:36px;object-fit:contain;" />` : ""}
+        <div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:6px;">${from_name || "AuditAI Enterprise"}</div>
+        <div style="font-size:10px;color:#0284c7;font-weight:700;text-transform:uppercase;">ISO/IEC 27001:2022 Enterprise Governance</div>
+      </div>
+      <div style="padding:22px;">
+        <h3 style="margin:0 0 10px;font-size:16px;font-weight:800;color:#0f172a;">${subject || "AuditAI Notification"}</h3>
+        <div style="font-size:13px;line-height:1.6;color:#334155;">${safeBody}</div>
+        ${signature_html ? `<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;">${signature_html}</div>` : ""}
+      </div>
+      <div style="padding:14px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;font-size:11px;color:#64748b;">
+        Terms &amp; Conditions · Privacy Policy · Sent via ${selected_domain || "auditai.in"}
+      </div>
+    </div>
+  </div>`;
+}
+
 export default function AdminEmailConfigModule() {
   const [activeTab, setActiveTab] = useState("templates"); // 'templates' | 'branding' | 'reminder' | 'maintenance' | 'reports' | 'logs'
   const [loading, setLoading] = useState(false);
@@ -64,7 +143,7 @@ export default function AdminEmailConfigModule() {
   const [newDomainInput, setNewDomainInput] = useState("");
 
   // Editable Automation Templates & Live Preview State
-  const [templates, setTemplates] = useState({});
+  const [templates, setTemplates] = useState(FALLBACK_TEMPLATES);
   const [selectedTemplateKey, setSelectedTemplateKey] = useState("enquiry_submitted");
   const [editorMode, setEditorMode] = useState("simple"); // 'simple' | 'html'
   const [simpleBlocks, setSimpleBlocks] = useState({
@@ -123,6 +202,19 @@ export default function AdminEmailConfigModule() {
   useEffect(() => {
     const tpl = templates[selectedTemplateKey];
     if (!tpl) return;
+    // Render instant local preview immediately so preview never stalls
+    setPreviewData({
+      subject: tpl.subject,
+      from_email: `notifications@${tpl.from_domain || config.selected_domain}`,
+      html: buildLocalPreviewHtml({
+        subject: tpl.subject,
+        body: tpl.body,
+        logo_url: config.logo_url,
+        signature_html: config.signature_html,
+        from_name: config.from_name,
+        selected_domain: tpl.from_domain || config.selected_domain,
+      }),
+    });
     const timer = setTimeout(() => {
       emailAdminApi
         .previewTemplate({
@@ -165,33 +257,46 @@ export default function AdminEmailConfigModule() {
 
       if (cfgRes.status === "fulfilled" && cfgRes.value) {
         const raw = cfgRes.value.data || cfgRes.value;
-        setConfig({
-          active_provider: raw.provider || "resend",
-          resend_api_key: raw.resend_api_key || "",
-          brevo_api_key: raw.brevo_api_key || "",
-          from_local: raw.from_local || "notifications",
-          selected_domain: raw.selected_domain || "auditai.in",
-          available_domains: raw.available_domains || ["auditai.in", "acmetelephony.in"],
-          from_address: raw.from_email || "notifications@auditai.in",
-          from_name: raw.from_name || "AuditAI Qalyzer Platform",
-          admin_email: raw.admin_email || "admin@auditai.io",
-          logo_url: raw.logo_url || "",
-          logo_placement: raw.logo_placement || "top-left",
-          signature_html: raw.signature_html || "",
-          signature_placement: raw.signature_placement || "bottom-left",
-          daily_report_enabled: raw.daily_report_enabled !== false,
-          daily_report_hour_utc: raw.daily_report_hour_utc ?? 12,
-        });
-        if (raw.templates) setTemplates(raw.templates);
+        if (raw && !Array.isArray(raw)) {
+          setConfig({
+            active_provider: raw.provider || "resend",
+            resend_api_key: raw.resend_api_key || "",
+            brevo_api_key: raw.brevo_api_key || "",
+            from_local: raw.from_local || "notifications",
+            selected_domain: raw.selected_domain || "auditai.in",
+            available_domains: raw.available_domains || ["auditai.in", "acmetelephony.in"],
+            from_address: raw.from_email || "notifications@auditai.in",
+            from_name: raw.from_name || "AuditAI Qalyzer Platform",
+            admin_email: raw.admin_email || "admin@auditai.io",
+            logo_url: raw.logo_url || "",
+            logo_placement: raw.logo_placement || "top-left",
+            signature_html: raw.signature_html || "",
+            signature_placement: raw.signature_placement || "bottom-left",
+            daily_report_enabled: raw.daily_report_enabled !== false,
+            daily_report_hour_utc: raw.daily_report_hour_utc ?? 12,
+          });
+          if (raw.templates && Object.keys(raw.templates).length > 0) setTemplates(raw.templates);
+        }
       }
 
       if (logsRes.status === "fulfilled" && logsRes.value) {
-        setLogs(logsRes.value.data || logsRes.value || []);
+        const list = logsRes.value.data || logsRes.value;
+        if (Array.isArray(list)) setLogs(list);
       }
 
       if (statsRes.status === "fulfilled" && statsRes.value) {
         const s = statsRes.value.data || statsRes.value;
-        setStats(s);
+        if (s && !Array.isArray(s) && typeof s === "object") {
+          setStats({
+            total: s.total ?? 0,
+            sent: s.sent ?? 0,
+            failed: s.failed ?? 0,
+            queued: s.queued ?? 0,
+            deliveryRate: s.deliveryRate ?? 100,
+            byProvider: s.byProvider || { resend: 0, brevo: 0 },
+            scheduled: Array.isArray(s.scheduled) ? s.scheduled : [],
+          });
+        }
       }
     } catch (err) {
       console.error("Failed to load email automation data", err);

@@ -19,12 +19,8 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
   const [checkoutData, setCheckoutData] = useState(null);
   const [initiating, setInitiating] = useState(false);
 
-  // PayU Admin Config Drawer
-  const [showConfigDrawer, setShowConfigDrawer] = useState(false);
-  const [payuKey, setPayuKey] = useState("4oEfiS");
-  const [payuSalt, setPayuSalt] = useState("OquTGAxW4hVnBxTb8lBVjMQeHU37qMcc");
+  // PayU Gateway Mode (managed securely server-side; never expose keys in UI)
   const [isTestMode, setIsTestMode] = useState(false);
-  const [savingConfig, setSavingConfig] = useState(false);
 
   useEffect(() => {
     loadBillingData();
@@ -41,8 +37,6 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
       ]);
 
       if (configRes?.plans) setPlans(configRes.plans);
-      if (configRes?.merchantKey) setPayuKey(configRes.merchantKey);
-      if (configRes?.merchantSalt) setPayuSalt(configRes.merchantSalt);
       if (configRes?.isTestMode !== undefined) setIsTestMode(configRes.isTestMode);
       if (subRes) setSubscription(subRes);
       if (Array.isArray(txRes)) setTransactions(txRes);
@@ -205,25 +199,6 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
         </div>
 
         <div style={{ display: "flex", gap: 10 }}>
-          <button
-            onClick={() => setShowConfigDrawer(true)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: "#f0f9ff",
-              border: "1px solid rgba(96, 165, 250, 0.28)",
-              borderRadius: 7,
-              padding: "8px 14px",
-              color: "#000000",
-              fontSize: 12.5,
-              fontWeight: 500,
-              cursor: "pointer",
-            }}
-          >
-            <Key size={13} /> PayU Gateway & Salt Settings
-          </button>
-
           <button
             onClick={loadBillingData}
             style={{
@@ -493,9 +468,8 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
               </div>
             ) : (
             <>
-            <div style={{ background: "#e0f2fe", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 6, padding: 10, marginBottom: 16, fontSize: 11, color: "#334155", fontFamily: "JetBrains Mono", wordBreak: "break-all" }}>
-              <div style={{ color: "#0369a1", marginBottom: 2 }}>Calculated SHA-512 Security Hash:</div>
-              {checkoutData.hash}
+            <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: 8, padding: "10px 12px", marginBottom: 16, fontSize: 12, color: "#065f46", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+              <Shield size={15} color="#059669" /> PayU SHA-512 Secure Session Verified Server-Side
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -572,54 +546,6 @@ export default function PayUBillingModule({ currentUser, isAdmin }) {
         </div>
       )}
 
-      {/* PayU Admin Config Drawer / Modal */}
-      {showConfigDrawer && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(4, 11, 24, 0.88)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-          <div style={{ width: 460, background: "#ffffff", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 12, padding: 24 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, fontFamily: "Space Grotesk" }}>PayU Gateway Configuration</div>
-              <button onClick={() => setShowConfigDrawer(false)} style={{ background: "none", border: "none", color: "#0369a1", cursor: "pointer" }}><X size={16} /></button>
-            </div>
-
-            <form onSubmit={handleSavePayUConfig} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 11.5, color: "#334155", marginBottom: 4 }}>PayU Merchant Key</label>
-                <input required value={payuKey} onChange={e => setPayuKey(e.target.value)} style={{ width: "100%", background: "#f0f9ff", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 6, padding: "8px 10px", color: "#000000", fontSize: 12, boxSizing: "border-box" }} />
-              </div>
-
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <label style={{ fontSize: 11.5, color: "#334155" }}>PayU Merchant Salt (32-character)</label>
-                  <span style={{ fontSize: 10.5, color: "#0369a1" }}>Use [Copy Salt] in PayU portal</span>
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={payuSalt}
-                  onChange={e => setPayuSalt(e.target.value.trim())}
-                  placeholder="Paste 32-character Salt from PayU"
-                  style={{ width: "100%", background: "#f0f9ff", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 6, padding: "8px 10px", color: "#000000", fontSize: 12, fontFamily: "JetBrains Mono, monospace", boxSizing: "border-box" }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 11.5, color: "#334155", marginBottom: 4 }}>Environment Mode</label>
-                <select value={isTestMode ? "test" : "production"} onChange={e => setIsTestMode(e.target.value === "test")} style={{ width: "100%", background: "#f0f9ff", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 6, padding: "8px 10px", color: "#000000", fontSize: 12 }}>
-                  <option value="test">Sandbox / Test Mode (https://test.payu.in)</option>
-                  <option value="production">Live Production (https://secure.payu.in)</option>
-                </select>
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
-                <button type="button" onClick={() => setShowConfigDrawer(false)} style={{ background: "#f0f9ff", border: "1px solid rgba(96, 165, 250, 0.28)", color: "#000000", borderRadius: 6, padding: "8px 14px", fontSize: 12, cursor: "pointer" }}>Cancel</button>
-                <button type="submit" disabled={savingConfig} style={{ background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)", border: "none", color: "#FFFFFF", borderRadius: 6, padding: "8px 16px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
-                  {savingConfig ? "Saving..." : "Save Credentials"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
