@@ -6,7 +6,7 @@
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- 1. Companies / Client Organizations (Branding, Logo & Per-Company Modules)
+-- 1. Companies / Client Organizations (Branding, Logo, Login Count & Per-Company Modules)
 CREATE TABLE IF NOT EXISTS public.companies (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   company_name TEXT NOT NULL UNIQUE,
@@ -15,17 +15,23 @@ CREATE TABLE IF NOT EXISTS public.companies (
   two_factor_required BOOLEAN NOT NULL DEFAULT FALSE,
   subscription_tier TEXT DEFAULT 'Growth Professional',
   status TEXT NOT NULL DEFAULT 'ACTIVE',
+  login_count INTEGER NOT NULL DEFAULT 0,
+  last_login_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. Users & Authentication Identities (with 2FA Google/Microsoft Authenticator)
+-- 2. Users & Authentication Identities (with Login Count, Password Change Tracking & 2FA)
 CREATE TABLE IF NOT EXISTS public.users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   username TEXT UNIQUE,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
+  current_password_hash TEXT,
+  upcoming_password_hash TEXT,
+  password_change_count INTEGER NOT NULL DEFAULT 0,
+  last_password_changed_at TIMESTAMPTZ,
   full_name TEXT NOT NULL,
   phone TEXT DEFAULT '',
   avatar_url TEXT DEFAULT '',
@@ -35,6 +41,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   tenant_id UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001'::uuid,
   status TEXT NOT NULL DEFAULT 'ACTIVE',
   login_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  login_count INTEGER NOT NULL DEFAULT 0,
   two_factor_enabled BOOLEAN NOT NULL DEFAULT FALSE,
   two_factor_provider TEXT NOT NULL DEFAULT 'both', -- 'google' | 'microsoft' | 'both'
   two_factor_secret TEXT,
@@ -48,6 +55,18 @@ CREATE TABLE IF NOT EXISTS public.users (
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON public.users(email);
 CREATE INDEX IF NOT EXISTS idx_users_company ON public.users(company_id);
+
+-- 2.5 Password Change History & Upcoming Password Audit
+CREATE TABLE IF NOT EXISTS public.password_change_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  company_name TEXT,
+  change_number INTEGER NOT NULL DEFAULT 1,
+  changed_by TEXT NOT NULL DEFAULT 'SELF',
+  is_upcoming_scheduled BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 -- 3. Login Audit Logs (Success, Failure, 2FA Verification, IP & User Agent)
 CREATE TABLE IF NOT EXISTS public.login_logs (

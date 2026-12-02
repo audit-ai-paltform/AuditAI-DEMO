@@ -44,12 +44,96 @@ export class AssemblyAIProvider {
   }
 
   /**
-   * Submits public audio recording URL to AssemblyAI and polls until completion
+   * Primary: Transcribes audio via OpenRouter API model (audio-capable LLM).
+   * Fallback: AssemblyAI if OpenRouter key is missing or fails.
+   */
+  private async transcribeViaOpenRouter(audioUrl: string): Promise<AssemblyAITranscriptionResult> {
+    const orKey = (process.env.OPENROUTER_API_KEY || '').trim();
+    if (!orKey) {
+      throw new Error('OPENROUTER_API_KEY not configured');
+    }
+
+    const audioResp = await fetch(audioUrl);
+    if (!audioResp.ok) {
+      throw new Error(`Failed to fetch audio (${audioResp.status})`);
+    }
+    const buf = Buffer.from(await audioResp.arrayBuffer());
+    const base64Audio = buf.toString('base64');
+    const lowerUrl = audioUrl.toLowerCase();
+    const format = lowerUrl.endsWith('.wav') ? 'wav' : lowerUrl.endsWith('.ogg') ? 'ogg' : 'mp3';
+    const model = process.env.OPENROUTER_AUDIO_MODEL || 'google/gemini-2.0-flash-001';
+
+    const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${orKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://auditai.jamieswaranilkumarportfolio.live',
+        'X-Title': 'AuditAI Audio Transcription',
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are an accurate multilingual call transcription & diarization engine. Return strict JSON: {"text":"full transcript","language":"en","confidence":0.96,"utterances":[{"speaker":"A","text":"..."},{"speaker":"B","text":"..."}]}',
+          },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Transcribe this customer support / sales call recording with speaker labels A (Agent) and B (Customer).' },
+              { type: 'input_audio', input_audio: { data: base64Audio, format } },
+            ],
+          },
+        ],
+      }),
+    });
+
+    if (!resp.ok) {
+      const errTxt = await resp.text();
+      throw new Error(`OpenRouter Audio API ${resp.status}: ${errTxt.slice(0, 180)}`);
+    }
+
+    const data = (await resp.json()) as any;
+    const content = data?.choices?.[0]?.message?.content || '{}';
+    const parsed = JSON.parse(content.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim());
+    const utterances: SpeakerTurn[] = Array.isArray(parsed.utterances)
+      ? parsed.utterances.map((u: any) => ({
+          speaker: String(u.speaker || 'A'),
+          text: String(u.text || ''),
+          confidence: Number(u.confidence || parsed.confidence || 0.95),
+        }))
+      : [];
+
+    return {
+      transcript_id: `or_tr_${Date.now()}`,
+      text: String(parsed.text || utterances.map((u) => `${u.speaker}: ${u.text}`).join('\n')),
+      utterances,
+      confidence: Number(parsed.confidence || 0.95),
+      language: String(parsed.language || 'en'),
+      duration: 0,
+      status: 'completed',
+    };
+  }
+
+  /**
+   * Submits audio recording URL to OpenRouter (primary) with AssemblyAI fallback
    */
   async transcribeAudio(audioUrl: string, tenantApiKey?: string): Promise<AssemblyAITranscriptionResult> {
+    if (process.env.OPENROUTER_API_KEY) {
+      try {
+        return await this.transcribeViaOpenRouter(audioUrl);
+      } catch (orErr: any) {
+        console.warn(`[AudioTranscription] OpenRouter primary failed (${orErr.message}); checking AssemblyAI fallback...`);
+      }
+    }
+
     const candidateKeys = this.getCandidateKeys(tenantApiKey);
     if (candidateKeys.length === 0) {
-      throw new Error('ASSEMBLYAI_API_KEY is missing or invalid — cannot transcribe this recording');
+      throw new Error('OpenRouter audio transcription failed and no valid ASSEMBLYAI_API_KEY fallback is configured');
     }
 
     let lastError: Error | null = null;

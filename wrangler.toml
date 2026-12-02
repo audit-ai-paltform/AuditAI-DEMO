@@ -11,6 +11,15 @@ directory = "./frontend/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 
+[[d1_databases]]
+binding = "DB"
+database_name = "auditai-operational-db"
+database_id = "31029d0d-34e4-48fc-8e68-dcf0f8e37a50"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "auditai-recordings-storage"
+
 [vars]
 VITE_TENANT_ID = "00000000-0000-0000-0000-000000000001"
 BACKEND_URL = "https://auditai-api.onrender.com"

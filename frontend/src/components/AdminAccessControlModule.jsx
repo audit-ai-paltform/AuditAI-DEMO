@@ -283,18 +283,20 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
           >
             <LayoutGrid size={14} /> Role Feature Visibility Matrix
           </button>
-          <button
-            onClick={() => setSubTab("companies")}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              background: subTab === "companies" ? "linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)" : "#ffffff",
-              color: subTab === "companies" ? "#ffffff" : "#0f172a",
-              border: `1px solid ${subTab === "companies" ? "#0284c7" : "#bae6fd"}`,
-              borderRadius: 999, padding: "8px 16px", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
-            }}
-          >
-            <Building2 size={14} /> Company Modules & Logos ({companies.length})
-          </button>
+          {!isClientAdmin && (
+            <button
+              onClick={() => setSubTab("companies")}
+              style={{
+                display: "flex", alignItems: "center", gap: 6,
+                background: subTab === "companies" ? "linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%)" : "#ffffff",
+                color: subTab === "companies" ? "#ffffff" : "#0f172a",
+                border: `1px solid ${subTab === "companies" ? "#0284c7" : "#bae6fd"}`,
+                borderRadius: 999, padding: "8px 16px", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+              }}
+            >
+              <Building2 size={14} /> Company Modules & Logos ({companies.length})
+            </button>
+          )}
         </div>
       </div>
 

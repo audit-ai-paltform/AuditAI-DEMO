@@ -3,6 +3,7 @@ import { AuthCrypto } from './auth.crypto.js';
 import { TotpHelper } from './totp.helper.js';
 import { AuthUser, AdminLoginControls, AuthSession } from './auth.types.js';
 import { AdminPortalService } from '../admin-portal/admin-portal.service.js';
+import { supabaseAdminClient } from '../../core/config/supabase.admin.js';
 
 export class AuthService {
   /**
@@ -117,13 +118,46 @@ export class AuthService {
       }
     }
 
-    // 5. Successful login: Reset failed attempts, log timestamp and IP
+    // 5. Successful login: Reset failed attempts, log timestamp, IP, and increment user & company login counts in Supabase
+    const nextLoginCount = ((user as any).login_count || 0) + 1;
+    const nowIso = new Date().toISOString();
     await AuthRepository.update(user.id, {
       failed_login_attempts: 0,
       locked_until: null,
-      last_login_at: new Date().toISOString(),
+      last_login_at: nowIso,
       last_login_ip: ip,
-    });
+      login_count: nextLoginCount,
+    } as any);
+
+    // Persist login & company login counts to Supabase
+    try {
+      const compName = user.company || 'AuditAI Enterprise Governance';
+      const { data: existingComp } = await supabaseAdminClient
+        .from('companies')
+        .select('id, login_count')
+        .eq('company_name', compName)
+        .maybeSingle();
+
+      if (existingComp) {
+        await supabaseAdminClient
+          .from('companies')
+          .update({ login_count: (existingComp.login_count || 0) + 1, last_login_at: nowIso, updated_at: nowIso })
+          .eq('id', existingComp.id);
+      } else {
+        await supabaseAdminClient
+          .from('companies')
+          .insert({ company_name: compName, login_count: 1, last_login_at: nowIso });
+      }
+
+      await supabaseAdminClient.from('login_logs').insert({
+        email: user.email,
+        role: user.role,
+        ip_address: ip,
+        user_agent: _userAgent,
+        event_type: 'LOGIN_SUCCESS',
+        two_factor_used: Boolean((user as any).two_factor_enabled),
+      });
+    } catch {}
 
     const companyOrg = AdminPortalService.getCompanyProfileByName(user.company);
 
@@ -343,13 +377,30 @@ export class AuthService {
       throw new Error('New password must be at least 6 characters long');
     }
 
+    const user = await AuthRepository.findById(targetUserId);
+    const nextChangeCount = ((user as any)?.password_change_count || 0) + 1;
     const { hash, salt } = AuthCrypto.hashPassword(newPass);
     await AuthRepository.update(targetUserId, {
       password_hash: hash,
       salt,
+      current_password_hash: hash,
+      password_change_count: nextChangeCount,
+      last_password_changed_at: new Date().toISOString(),
       failed_login_attempts: 0,
       locked_until: null,
-    });
+    } as any);
+
+    try {
+      if (user) {
+        await supabaseAdminClient.from('password_change_logs').insert({
+          email: user.email,
+          company_name: user.company || 'AuditAI Enterprise',
+          change_number: nextChangeCount,
+          changed_by: adminId,
+          is_upcoming_scheduled: false,
+        });
+      }
+    } catch {}
 
     await AuthRepository.recordLog({
       admin_id: adminId,
