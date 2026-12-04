@@ -339,7 +339,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
       "Checks every call using your company's own rules and checklist",
       "Finds customer interest and buying signals automatically",
       "Sends instant alerts when a customer is unhappy or a rule is broken",
-      "Stores call data and recordings safely in Cloudflare D1 & R2",
+      "Stores call data and recordings safely in encrypted cloud storage",
     ],
     yearsInBusiness: "6+ Years Experience",
     complianceStandard: "ISO 9001, ISO 27001, SOC-2 Type II & Data Safe",
@@ -409,7 +409,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
       id: "tm_2",
       name: "Marcus Vance",
       role: "Chief Technology Officer",
-      bio: "Speech ML pioneer with deep expertise in Hindi/Indic acoustic models, low-latency DSP, and distributed Cloudflare D1/R2 pipelines.",
+      bio: "Speech ML pioneer with deep expertise in Hindi/Indic acoustic models, low-latency DSP, and distributed cloud pipelines.",
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
       linkedin: "https://linkedin.com"
     },
@@ -455,7 +455,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
         "Knowlarity Webhook Ingestion",
         "Standard SOP Rules Engine",
         "Daily Digest PDF Reports",
-        "Cloudflare D1 SQL Data Storage",
+        "Encrypted SQL Data Storage",
         "Standard Email Support (24h SLA)",
       ],
       popular: false,
@@ -473,7 +473,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
         "\"What Could Have Been Done Better\" Coaching",
         "\"Data Fishing\" Vector Search",
         "Predictive CSAT & Emotional Tone Tracking",
-        "Cloudflare R2 Audio Vault Access",
+        "Encrypted Audio Vault Access",
         "Priority Support (4h Business SLA)",
       ],
       popular: true,
@@ -756,8 +756,6 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
           <nav aria-label="Section Navigation" style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
             <a href="#how-it-works" className="hero-nav-pill"><Activity size={13} color="#0284C7" /> Architecture</a>
             <a href="#features" className="hero-nav-pill"><Layers size={13} color="#0284C7" /> Capabilities</a>
-            <a href="#roi-calculator" className="hero-nav-pill"><Calculator size={13} color="#0284C7" /> ROI Simulator</a>
-            <a href="#iso-standards" className="hero-nav-pill"><Shield size={13} color="#0284C7" /> ISO Standards</a>
             <a href="#pricing-enquiry" className="hero-nav-pill"><CreditCard size={13} color="#0284C7" /> Pricing &amp; Trial</a>
             <a href="#team" className="hero-nav-pill"><Users size={13} color="#0284C7" /> Leadership</a>
             <a href="#faqs" className="hero-nav-pill"><HelpCircle size={13} color="#0284C7" /> FAQs</a>
@@ -912,7 +910,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
             </a>
 
             <a
-              href="#roi-calculator"
+              href="#how-it-works"
               className="hero-action-secondary"
               style={{
                 display: "inline-flex",
@@ -930,7 +928,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
                 transition: "all 0.25s ease",
               }}
             >
-              <Calculator size={16} color="#0284c7" /> {hero.ctaSecondaryText}
+              <Activity size={16} color="#0284c7" /> See How It Works
             </a>
 
             <button
@@ -1015,138 +1013,6 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
           </div>
 
           {/* Navigation moved to sticky top bar */}
-
-          {/* High-Tech Animated KPI Dashboard Strip */}
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: 18,
-            maxWidth: 1180,
-            margin: "0 auto",
-          }}>
-            {[
-              {
-                value: "100%",
-                label: "Automated Interaction Audits",
-                subtext: "Continuous 100% inspection with zero sampling blindspots",
-                tag: "FULL COVERAGE",
-                tagcolor: "#0369a1",
-                tagBg: "#E0F2FE",
-                Icon: CheckCircle2,
-              },
-              {
-                value: "99.4%",
-                label: "Rubric Scoring Precision",
-                subtext: "ISO 9001:2015 calibrated mathematical reproducibility",
-                tag: "CALIBRATED",
-                tagcolor: "#0369a1",
-                tagBg: "#E0F2FE",
-                Icon: Award,
-              },
-              {
-                value: "85%",
-                label: "QA Operational Cost Reduction",
-                subtext: "Direct reduction in manual listening and scorecard turnaround",
-                tag: "EFFICIENCY",
-                tagColor: "#16a34a",
-                tagBg: "#ECFDF5",
-                Icon: TrendingUp,
-              },
-              {
-                value: "99.99%",
-                label: "Cloudflare Edge SLA Uptime",
-                subtext: "Enterprise multi-region resilience & D1 encrypted vault",
-                tag: "ACTIVE SLA",
-                tagcolor: "#0369a1",
-                tagBg: "#E0F2FE",
-                Icon: ShieldCheck,
-              },
-            ].map((kpi, kIdx) => {
-              const IconComp = kpi.Icon;
-              return (
-                <div
-                  key={kIdx}
-                  className="hero-kpi-card"
-                  style={{
-                    background: "#FFFFFF",
-                    border: "1px solid #BAE6FD",
-                    borderRadius: 14,
-                    padding: "24px 20px",
-                    boxShadow: "0 4px 16px rgba(2, 132, 199, 0.06)",
-                    textAlign: "left",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    position: "relative",
-                    overflow: "hidden",
-                  }}
-                >
-                  {/* Top Accent Gradient Line */}
-                  <div style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: 3,
-                    background: "linear-gradient(90deg, #0284C7 0%, #2563EB 50%, #1D4ED8 100%)",
-                  }} />
-
-                  <div>
-                    {/* Header with Icon and Tag */}
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                      <div style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 8,
-                        background: "#E0F2FE",
-                        border: "1px solid #BAE6FD",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}>
-                        <IconComp size={18} color="#0284C7" />
-                      </div>
-                      <span style={{
-                        fontSize: 10,
-                        fontWeight: 800,
-                        color: kpi.tagColor || "#059669",
-                        background: kpi.tagBg || "#ECFDF5",
-                        border: `1px solid ${kpi.tagColor || "#059669"}33`,
-                        padding: "2px 8px",
-                        borderRadius: 10,
-                        letterSpacing: "0.06em",
-                      }}>
-                        {kpi.tag}
-                      </span>
-                    </div>
-
-                    {/* Numeric Metric */}
-                    <div style={{
-                      fontSize: 38,
-                      fontWeight: 800,
-                      fontFamily: "'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif",
-                      letterSpacing: "-0.03em",
-                      color: "#0F172A",
-                      lineHeight: 1,
-                      marginBottom: 8,
-                    }}>
-                      {kpi.value}
-                    </div>
-
-                    {/* Metric Title */}
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
-                      {kpi.label}
-                    </div>
-                  </div>
-
-                  {/* Subtext description */}
-                  <div style={{ fontSize: 11.5, color: "#334155", lineHeight: 1.45, borderTop: "1px solid #BAE6FD", paddingTop: 10, marginTop: 10 }}>
-                    {kpi.subtext}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       </section>
 
@@ -1281,254 +1147,6 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
             </div>
           );
         })()}
-      </section>
-
-      {/* -------------------- 3. Interactive ROI & Cost Savings Calculator -------------------- */}
-      <section id="roi-calculator" style={{ maxWidth: 1320, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <div style={{
-            display: "inline-block",
-            background: "#E0F2FE",
-            border: "1px solid #BAE6FD",
-            color: "#0369a1",
-            padding: "4px 14px",
-            borderRadius: 16,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            marginBottom: 12
-          }}>
-            Interactive Value Simulator
-          </div>
-          <h2 style={{ fontSize: 34, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-            Simulate Your Enterprise QA ROI & Hours Saved
-          </h2>
-          <p style={{ fontSize: 15, color: "#334155", maxWidth: 680, margin: "10px auto 0" }}>
-            Adjust your monthly call volume and current QA team metrics to calculate projected cost reductions and revenue impact.
-          </p>
-        </div>
-
-        <div style={{
-          background: "#ffffff",
-          border: "1px solid #BAE6FD",
-          borderRadius: 18,
-          padding: 34,
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-          gap: 36,
-          alignItems: "center",
-          backdropFilter: "blur(12px)",
-          boxShadow: "0 12px 40px rgba(2, 132, 199, 0.10)"
-        }}>
-          {/* Controls */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 13.5, fontWeight: 600 }}>
-                <span>Monthly Call Interactions:</span>
-                <span style={{ color: "#0369a1", fontFamily: "Space Grotesk", fontSize: 17, fontWeight: 700 }}>
-                  {roiCallVolume.toLocaleString()} calls
-                </span>
-              </div>
-              <input
-                type="range"
-                min={5000}
-                max={300000}
-                step={5000}
-                value={roiCallVolume}
-                onChange={e => setRoiCallVolume(Number(e.target.value))}
-                style={{ width: "100%", accentcolor: "#0369a1", cursor: "pointer" }}
-              />
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#0369a1", marginTop: 4 }}>
-                <span>5k calls</span>
-                <span>150k calls</span>
-                <span>300k+ calls</span>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 13.5, fontWeight: 600 }}>
-                <span>Current QA Auditor Staff:</span>
-                <span style={{ color: "#0369a1", fontFamily: "Space Grotesk", fontSize: 17, fontWeight: 700 }}>
-                  {roiTeamSize} Auditors
-                </span>
-              </div>
-              <input
-                type="range"
-                min={2}
-                max={50}
-                step={1}
-                value={roiTeamSize}
-                onChange={e => setRoiTeamSize(Number(e.target.value))}
-                style={{ width: "100%", accentcolor: "#0369a1", cursor: "pointer" }}
-              />
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#0369a1", marginTop: 4 }}>
-                <span>2 auditors</span>
-                <span>25 auditors</span>
-                <span>50+ auditors</span>
-              </div>
-            </div>
-
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 13.5, fontWeight: 600 }}>
-                <span>Current Manual Sampling Rate:</span>
-                <span style={{ color: "#0369a1", fontFamily: "Space Grotesk", fontSize: 17, fontWeight: 700 }}>
-                  {roiAuditRate}% of calls
-                </span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={10}
-                step={0.5}
-                value={roiAuditRate}
-                onChange={e => setRoiAuditRate(Number(e.target.value))}
-                style={{ width: "100%", accentcolor: "#0369a1", cursor: "pointer" }}
-              />
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#0369a1", marginTop: 4 }}>
-                <span>1% (Standard)</span>
-                <span>5%</span>
-                <span>10% (High Cost)</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Results Card */}
-          <div style={{
-            background: "#FFFFFF",
-            border: "1px solid #BAE6FD",
-            borderRadius: 14,
-            padding: 26,
-            display: "flex",
-            flexDirection: "column",
-            gap: 18
-          }}>
-            <div style={{ fontSize: 12, color: "#0369a1", textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 700 }}>
-              Calculated Impact Simulation
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <div style={{ background: "#ffffff", padding: 14, borderRadius: 10, border: "1px solid #BAE6FD" }}>
-                <div style={{ fontSize: 11.5, color: "#334155" }}>Monthly Hours Saved</div>
-                <div style={{ fontSize: 24, fontWeight: 800, fontFamily: "Space Grotesk", color: "#0369a1", marginTop: 4 }}>
-                  {hoursSavedPerMonth.toLocaleString()} hrs
-                </div>
-              </div>
-
-              <div style={{ background: "#ffffff", padding: 14, borderRadius: 10, border: "1px solid #BAE6FD" }}>
-                <div style={{ fontSize: 11.5, color: "#334155" }}>Audit Coverage Gain</div>
-                <div style={{ fontSize: 24, fontWeight: 800, fontFamily: "Space Grotesk", color: "#16a34a", marginTop: 4 }}>
-                  +{coverageGain}%
-                </div>
-              </div>
-
-              <div style={{ background: "#ffffff", padding: 14, borderRadius: 10, border: "1px solid #BAE6FD" }}>
-                <div style={{ fontSize: 11.5, color: "#334155" }}>Projected Annual Cost Reduction</div>
-                <div style={{ fontSize: 22, fontWeight: 800, fontFamily: "Space Grotesk", color: "#0F172A", marginTop: 4 }}>
-                  ₹{estimatedAnnualSavingsINR.toLocaleString()}
-                </div>
-              </div>
-
-              <div style={{ background: "#ffffff", padding: 14, borderRadius: 10, border: "1px solid #BAE6FD" }}>
-                <div style={{ fontSize: 11.5, color: "#334155" }}>Estimated Rescued Deals</div>
-                <div style={{ fontSize: 22, fontWeight: 800, fontFamily: "Space Grotesk", color: "#0369a1", marginTop: 4 }}>
-                  ₹{potentialRecoveredRevenueINR.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => handleSelectPricing("Growth Professional")}
-              style={{
-                width: "100%",
-                background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
-                border: "none",
-                color: "#FFFFFF",
-                borderRadius: 8,
-                padding: "12px",
-                fontSize: 13.5,
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                boxShadow: "0 4px 15px #7dd3fc",
-              }}
-            >
-              Lock In These Savings With Free Trial <ArrowRight size={14} />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* -------------------- 4. ISO Standards & Quality Governance -------------------- */}
-      <section id="iso-standards" style={{ maxWidth: 1320, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <div style={{
-            display: "inline-block",
-            background: "#E0F2FE",
-            border: "1px solid #BAE6FD",
-            color: "#0369a1",
-            padding: "4px 14px",
-            borderRadius: 16,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            marginBottom: 12
-          }}>
-            ISO Quality Governance Matrix
-          </div>
-          <h2 style={{ fontSize: 34, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-            Certified Enterprise Regulatory & Quality Controls
-          </h2>
-          <p style={{ fontSize: 15, color: "#334155", maxWidth: 700, margin: "10px auto 0" }}>
-            Every interaction is calibrated against formalized ISO standards, zero-tolerance auto-fails, and multi-tenant data sovereignty.
-          </p>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 22 }}>
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 14, padding: 24, backdropFilter: "blur(8px)" }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "#BAE6FD", color: "#0369a1", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-              <Award size={20} />
-            </div>
-            <div style={{ fontSize: 17, fontWeight: 700, fontFamily: "Space Grotesk", marginBottom: 8 }}>ISO 9001:2015 QMS</div>
-            <p style={{ fontSize: 13, color: "#334155", lineHeight: 1.55 }}>
-              Standardized rubric versioning with immutable audit trails. Guarantees reproducible scoring across agent cohorts and eliminates evaluator subjectivity.
-            </p>
-          </div>
-
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 14, padding: 24, backdropFilter: "blur(8px)" }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "#BAE6FD", color: "#0369a1", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-              <Lock size={20} />
-            </div>
-            <div style={{ fontSize: 17, fontWeight: 700, fontFamily: "Space Grotesk", marginBottom: 8 }}>ISO/IEC 27001 ISMS</div>
-            <p style={{ fontSize: 13, color: "#334155", lineHeight: 1.55 }}>
-              End-to-end data encryption at rest (AES-256) and in transit (TLS 1.3). Strict multi-tenant logical partitioning in Cloudflare D1 SQL.
-            </p>
-          </div>
-
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 14, padding: 24, backdropFilter: "blur(8px)" }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "#BAE6FD", color: "#0369a1", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-              <ShieldCheck size={20} />
-            </div>
-            <div style={{ fontSize: 17, fontWeight: 700, fontFamily: "Space Grotesk", marginBottom: 8 }}>PCI-DSS & HIPAA Masking</div>
-            <p style={{ fontSize: 13, color: "#334155", lineHeight: 1.55 }}>
-              Automated cardholder data (PAN/CVV) and Protected Health Information (PHI) acoustic redaction before transcripts are committed to storage.
-            </p>
-          </div>
-
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 14, padding: 24, backdropFilter: "blur(8px)" }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "#BAE6FD", color: "#0369a1", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
-              <Layers size={20} />
-            </div>
-            <div style={{ fontSize: 17, fontWeight: 700, fontFamily: "Space Grotesk", marginBottom: 8 }}>Two-Party Consent Check</div>
-            <p style={{ fontSize: 13, color: "#334155", lineHeight: 1.55 }}>
-              Detects mandatory recording disclosure statements within the first 15 seconds. Flags missing disclaimers immediately to protect corporate indemnity.
-            </p>
-          </div>
-        </div>
       </section>
 
       {/* -------------------- 5. Features Showcase Grid -------------------- */}
@@ -1919,39 +1537,6 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
               </button>
             </div>
           </form>
-        </div>
-      </section>
-
-      {/* -------------------- 6B. Clients With Us Showcase (Managed by Admin) -------------------- */}
-      <section id="clients-with-us" style={{ maxWidth: 1320, margin: "0 auto", padding: "65px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 38 }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(56, 189, 248, 0.1)", border: "1px solid #BAE6FD", color: "#0369a1", padding: "4px 14px", borderRadius: 16, fontSize: 11, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", marginBottom: 12 }}>
-            Trusted Enterprise Network
-          </div>
-          <h2 style={{ fontSize: 32, fontWeight: 800, fontFamily: "Space Grotesk" }}>Clients With Us</h2>
-          <p style={{ fontSize: 14.5, color: "#334155", maxWidth: 620, margin: "8px auto 0" }}>
-            High-velocity contact centers, fintech leaders, and healthcare BPOs running 100% automated QA on AuditAI Qalyzer.
-          </p>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 18 }}>
-          {(cms?.clientsWithUs || [
-            { id: "c1", name: "Acme Telephony Solutions", industry: "Fintech & Collections", seats: "250+ Agents", badge: "ISO Verified" },
-            { id: "c2", name: "Apex Global HealthCare", industry: "Healthcare BPO", seats: "180+ Agents", badge: "HIPAA Ready" },
-            { id: "c3", name: "NovaPay Financial Services", industry: "Digital Banking", seats: "400+ Agents", badge: "Enterprise Ultra" },
-            { id: "c4", name: "Vanguard Insurance Corp", industry: "Insurance Advisory", seats: "120+ Agents", badge: "Growth Pro" },
-          ]).filter((c) => c.active !== false).map((cl) => (
-            <div key={cl.id} style={{ background: "#ffffff", border: "1px solid #BAE6FD", borderRadius: 14, padding: 22, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                  <span style={{ fontSize: 10.5, fontWeight: 700, background: "#E0F2FE", color: "#0369a1", padding: "3px 9px", borderRadius: 10 }}>{cl.badge}</span>
-                  <span style={{ fontSize: 11.5, color: "#0369a1", fontWeight: 600 }}>{cl.seats}</span>
-                </div>
-                <div style={{ fontSize: 17, fontWeight: 800, fontFamily: "Space Grotesk", color: "#0F172A" }}>{cl.name}</div>
-                <div style={{ fontSize: 12.5, color: "#334155", marginTop: 4 }}>{cl.industry}</div>
-              </div>
-            </div>
-          ))}
         </div>
       </section>
 

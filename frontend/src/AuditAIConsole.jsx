@@ -891,7 +891,7 @@ const ADMIN_GOVERNANCE_ITEMS = [
 const SETTINGS_NAV_ITEMS = [
   { id: "onboarding", label: "CRM Setup", Icon: Radio },
   { id: "settings", label: "Audit Configuration", Icon: SlidersHorizontal },
-  { id: "cloudflare_db", label: "Cloudflare D1 & R2", Icon: Database },
+  { id: "cloudflare_db", label: "Edge Storage & Vault", Icon: Database },
   { id: "payu_billing", label: "PayU & Razorpay Billing", Icon: CreditCard },
 ];
 
@@ -1233,7 +1233,7 @@ function AuditDashboard({ calls, agents, loading, error, onRetry, goTo, triggerT
             <button onClick={() => goTo("qctools")} style={{ background: "none", border: "none", color: C.teal, fontSize: 11.5, fontFamily: "Inter", cursor: "pointer" }}>View underlying calls &rsaquo;</button>
           </div>
           {ahtTrendData.length === 0 ? (
-            <EmptyState title="Not enough data to display AHT trend" subtitle="AHT metrics will populate automatically as calls are ingested into Supabase." />
+            <EmptyState title="Not enough data to display AHT trend" subtitle="AHT metrics will populate automatically as calls are ingested." />
           ) : (
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={ahtTrendData} margin={{ left: -22, right: 8, top: 6 }}>
@@ -1500,7 +1500,7 @@ function ScriptUpload({ setParameters }) {
       }));
       await settingsApi.approveParameters(paramsToApprove);
       setExtracted(null);
-      setSuccessMsg(`✓ Successfully approved and saved ${paramsToApprove.length} parameters into Supabase database.`);
+      setSuccessMsg(`✓ Successfully approved and saved ${paramsToApprove.length} parameters into database.`);
       if (typeof setParameters === "function") {
         const updated = await parametersApi.list();
         setParameters(updated.parameters || []);
@@ -1563,7 +1563,7 @@ function ScriptUpload({ setParameters }) {
         <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
             <div style={{ color: C.text, fontFamily: "Space Grotesk", fontSize: 14, fontWeight: 600 }}>Extracted Audit Rules</div>
-            <button onClick={applyToParameters} style={{ background: C.teal, color: "#000000", border: "none", borderRadius: 7, padding: "7px 14px", fontFamily: "Inter", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>Save to Parameters (Supabase)</button>
+            <button onClick={applyToParameters} style={{ background: C.teal, color: "#000000", border: "none", borderRadius: 7, padding: "7px 14px", fontFamily: "Inter", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>Save to Parameters</button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {extracted.map((r, i) => (
@@ -2329,7 +2329,7 @@ function SevenQCTools({ calls, agents }) {
           <div style={{ color: C.text, fontFamily: "Space Grotesk", fontSize: 15, fontWeight: 600, marginBottom: 14 }}>{tool}</div>
           
           {!hasData && tool !== "Flowchart" && (
-            <EmptyState title="Not enough audit data in database" subtitle="QC charts compute dynamically as calls are audited and saved to Supabase." />
+            <EmptyState title="Not enough audit data in database" subtitle="QC charts compute dynamically as calls are audited and saved." />
           )}
 
           {hasData && tool === "Control Chart" && (
@@ -2403,13 +2403,13 @@ function SevenQCTools({ calls, agents }) {
 
           {tool === "Fishbone Diagram" && hasData && (
             <div style={{ color: C.muted, fontSize: 13, padding: 10 }}>
-              Root cause cause-and-effect matrix compiled from active failure reasons in Supabase.
+              Root cause-and-effect matrix compiled from active failure reasons.
             </div>
           )}
 
           {tool === "Flowchart" && (
             <div style={{ color: C.muted, fontSize: 12.5, lineHeight: 1.6, padding: 10 }}>
-              System Pipeline Workflow: Webhook → BullMQ Queue → AssemblyAI Transcription → Claude/Gemini AI Scoring → Supabase Realtime Sync.
+              System Pipeline Workflow: Webhook → Queue → AI Transcription → AI Scoring → Live Realtime Sync.
             </div>
           )}
         </Card>
@@ -3061,7 +3061,7 @@ function AuditFormPage({ calls, parameters, goTo, onAuditSaved }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div>
         <div style={{ color: C.text, fontFamily: "Space Grotesk", fontSize: 20, fontWeight: 700 }}>Audit Form</div>
-        <div style={{ color: C.muted, fontSize: 12.5, fontFamily: "Inter", marginTop: 2 }}>Standalone manual audit — score any call, chat, or email directly in Supabase.</div>
+        <div style={{ color: C.muted, fontSize: 12.5, fontFamily: "Inter", marginTop: 2 }}>Standalone manual audit — score any call, chat, or email directly.</div>
       </div>
 
       <div style={{ display: "flex", gap: 8 }}>
@@ -3676,7 +3676,7 @@ function PricingModal({ onClose }) {
   const plans = [
     { name: "Starter", price: "₹9,999/mo", limit: "5,000 call mins", feat: ["Automated AI Quality Scoring", "Knowlarity Webhook Sync", "Standard QC Reports", "PayU Automated Billing"] },
     { name: "Growth", price: "₹24,999/mo", limit: "25,000 call mins", popular: true, feat: ["Everything in Starter", "AssemblyAI Speaker Diarization", "Root Cause Analysis (RCA)", "Compliance & Sentiment Flags", "PayU Multi-mode Gateway"] },
-    { name: "Enterprise", price: "₹49,999/mo", limit: "50,000+ call mins", feat: ["Unlimited Custom Parameters", "Cloudflare D1 & R2 Edge Sync", "Dedicated Account Manager", "SLA & 24/7 Priority Support", "Custom SOP Versioning"] },
+    { name: "Enterprise", price: "₹49,999/mo", limit: "50,000+ call mins", feat: ["Unlimited Custom Parameters", "Encrypted Edge Sync & Vault", "Dedicated Account Manager", "SLA & 24/7 Priority Support", "Custom SOP Versioning"] },
   ];
 
   async function handleCheckout(plan) {
@@ -4148,7 +4148,7 @@ function KnowlarityOnboardingPage() {
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: C.muted, lineHeight: 1.6 }}>
               <li>Knowlarity sends a call event with <code>agent_id</code> / extension / agent phone.</li>
               <li>AuditAI matches it to <code>agents.code</code> &amp; resolves the agent's assigned <strong>Process</strong> (Sales, Support, etc.).</li>
-              <li>Audio is archived to Cloudflare R2, transcribed, and scored against that process's active SOP.</li>
+              <li>Audio is archived to encrypted storage, transcribed, and scored against that process's active SOP.</li>
             </ul>
           </div>
           <div style={{ background: C.panel2, borderRadius: 8, padding: 14, border: `1px solid ${C.border}` }}>
@@ -4303,7 +4303,7 @@ function BillingManagementPage({ onOpenPricingModal }) {
           <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8, fontSize: 12.5, color: C.muted }}>
             <div style={{ display: "flex", justifyContent: "space-between" }}><span>Payment Gateway</span><span style={{ color: "#000000", fontWeight: 600 }}>PayU Enterprise Verified</span></div>
             <div style={{ display: "flex", justifyContent: "space-between" }}><span>Data Encryption</span><span style={{ color: "#000000" }}>AES-256 Enabled</span></div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}><span>Database Segregation</span><span style={{ color: "#000000" }}>Cloudflare D1 & R2 Active</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span>Database Segregation</span><span style={{ color: "#000000" }}>Encrypted Edge Vault Active</span></div>
           </div>
         </Card>
       </div>
@@ -5079,9 +5079,9 @@ export default function AuditAIConsole() {
   }, []);
 
   const realtimeLabel = realtimeStatus === "SUBSCRIBED"
-    ? { text: "Supabase Live Realtime", detail: "Realtime channel subscribed" }
+    ? { text: "Live Realtime", detail: "Realtime channel subscribed" }
     : realtimeStatus === "UNCONFIGURED"
-      ? { text: "Supabase Offline", detail: "Supabase URL/key not configured for this build" }
+      ? { text: "Realtime Offline", detail: "Realtime URL/key not configured for this build" }
       : realtimeStatus === "CONNECTING" || realtimeStatus === "UNKNOWN"
         ? { text: "Realtime connecting…", detail: "Waiting for the realtime channel to subscribe" }
         : { text: "Realtime disconnected", detail: `Channel state: ${realtimeStatus}. Use Refresh to reload data.` };
@@ -5424,10 +5424,10 @@ export default function AuditAIConsole() {
                   <Shield size={11} color="#0284C7" /> Auth DB
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#E0F2FE", border: "1px solid #BAE6FD", borderRadius: 999, padding: "2px 9px", fontSize: 10.5, color: "#0284C7", fontWeight: 600, fontFamily: "JetBrains Mono" }}>
-                  <Database size={11} color="#0284C7" /> Cloudflare D1
+                  <Database size={11} color="#0284C7" /> Edge SQL DB
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#E0F2FE", border: "1px solid #BAE6FD", borderRadius: 999, padding: "2px 9px", fontSize: 10.5, color: "#0284C7", fontWeight: 600, fontFamily: "JetBrains Mono" }}>
-                  <HardDrive size={11} color="#0284C7" /> Cloudflare R2
+                  <HardDrive size={11} color="#0284C7" /> Audio Vault
                 </span>
               </div>
             </div>

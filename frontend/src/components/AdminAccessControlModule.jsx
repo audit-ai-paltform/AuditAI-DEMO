@@ -20,7 +20,7 @@ const ALL_PLATFORM_FEATURES = [
   { id: "knowledge_hub", label: "Products & Effective SOPs", category: "Intelligence" },
   { id: "crm_setup", label: "CRM Setup (Knowlarity & Webhooks)", category: "Infrastructure" },
   { id: "settings", label: "Audit Configuration", category: "Infrastructure" },
-  { id: "cloudflare_db", label: "Cloudflare D1 & R2", category: "Infrastructure" },
+  { id: "cloudflare_db", label: "Edge Storage & Vault", category: "Infrastructure" },
   { id: "payu_billing", label: "PayU & Razorpay Billing", category: "Billing" },
   { id: "admin_access", label: "Role Dashboards & Access Control", category: "Governance" },
   { id: "admin_home_cms", label: "Edit & Update Home Page CMS", category: "Governance" },
@@ -181,7 +181,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
     setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, status: nextStatus } : u)));
     try {
       await adminPortalApi.updateUserAccess(user.id, { status: nextStatus });
-      notifySuccess(`ISO Access Control: ${user.name} set to ${nextStatus} (Cloudflare D1 synced).`);
+      notifySuccess(`ISO Access Control: ${user.name} set to ${nextStatus} (Live synced).`);
     } catch (err) {
       setErrorMsg(err?.message || "Failed to update access");
       loadUsers();
@@ -257,7 +257,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
         setRoleFeatures(map);
         if (typeof onRoleFeaturesUpdated === "function") onRoleFeaturesUpdated(map);
       }
-      notifySuccess(`Updated "${selectedMatrixRole}" module visibility in Cloudflare D1.`);
+      notifySuccess(`Updated "${selectedMatrixRole}" module visibility.`);
     } catch (err) {
       setErrorMsg(err?.message || "Failed to update role matrix");
     } finally {
@@ -274,7 +274,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
     setSavingCompany(true);
     try {
       await adminPortalApi.upsertCompany(updatedComp);
-      notifySuccess(`Updated module "${featureId}" for ${comp.company_name} in Cloudflare D1.`);
+      notifySuccess(`Updated module "${featureId}" for ${comp.company_name}.`);
     } catch (err) {
       setErrorMsg(err?.message || "Failed to save company module");
     } finally {
@@ -288,7 +288,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
     setSavingCompany(true);
     try {
       await adminPortalApi.upsertCompany(updatedComp);
-      notifySuccess(`Logo saved for ${comp.company_name} in Cloudflare D1.`);
+      notifySuccess(`Logo saved for ${comp.company_name}.`);
     } catch (err) {
       setErrorMsg(err?.message || "Failed to save logo");
     } finally {
@@ -302,7 +302,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
     setErrorMsg("");
     try {
       await adminPortalApi.addAccessUser(newUser);
-      notifySuccess(`Provisioned ${newUser.name} (${newUser.role}) & synced to Cloudflare D1.`);
+      notifySuccess(`Provisioned ${newUser.name} (${newUser.role}) & synced.`);
       setShowAddModal(false);
       setNewUser({ name: "", email: "", phone: "", company_name: "", user_type: "employee", role: "manager", subscription_tier: "Growth Professional" });
       loadUsers();
@@ -405,7 +405,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
               <Award size={12} color="#38bdf8" /> ISO/IEC 27001:2022 Access Control
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0", fontSize: 10.5, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>
-              <CheckCircle2 size={12} /> Cloudflare D1 Live Sync
+              <CheckCircle2 size={12} /> Live Database Sync
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe", fontSize: 10.5, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>
               <Sparkles size={12} /> One-Click Governance
@@ -415,7 +415,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
             <Shield size={22} color="#0284c7" /> Enterprise Governance &amp; Access Control Plane
           </h2>
           <div style={{ fontSize: 13, color: "#475569", marginTop: 3 }}>
-            Filter by company, name, or role. Every module toggle, role assignment, and branding change updates Cloudflare D1 with a single click.
+            Filter by company, name, or role. Every module toggle, role assignment, and branding change updates in real time with a single click.
           </div>
         </div>
 
@@ -613,7 +613,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={4} style={{ padding: 28, textAlign: "center", color: "#64748b" }}>Loading ISO directory from Cloudflare D1...</td></tr>
+                  <tr><td colSpan={4} style={{ padding: 28, textAlign: "center", color: "#64748b" }}>Loading ISO directory...</td></tr>
                 ) : filteredUsers.length === 0 ? (
                   <tr><td colSpan={4} style={{ padding: 28, textAlign: "center", color: "#64748b" }}>No accounts match the active filters.</td></tr>
                 ) : (
@@ -747,7 +747,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
                   Module Permissions: <span style={{ color: "#0284c7" }}>{selectedMatrixRole}</span>
                 </h3>
                 <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 2 }}>
-                  Click any switch to update Cloudflare D1 &amp; live sidebar access immediately. {savingMatrix && <strong style={{ color: "#0284c7" }}>Syncing...</strong>}
+                  Click any switch to update live sidebar access immediately. {savingMatrix && <strong style={{ color: "#0284c7" }}>Syncing...</strong>}
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -833,7 +833,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
                   setNewCompanyName("");
                   await loadCompanies();
                   if (created?.id) setSelectedCompanyId(created.id);
-                  notifySuccess(`Organization "${created?.company_name}" created in Cloudflare D1.`);
+                  notifySuccess(`Organization "${created?.company_name}" created.`);
                 } catch (err) {
                   setErrorMsg(err?.message || "Failed to add company");
                 } finally {
@@ -928,7 +928,7 @@ export default function AdminAccessControlModule({ currentUser, onRoleFeaturesUp
                     value={comp.logo_url || ""}
                     onChange={(e) => setCompanies((prev) => prev.map((c) => (c.id === comp.id ? { ...c, logo_url: e.target.value } : c)))}
                     onBlur={(e) => handleSaveCompanyLogo(comp, e.target.value)}
-                    placeholder="Or paste company logo URL (auto-saves to Cloudflare D1)..."
+                    placeholder="Or paste company logo URL (auto-saves)..."
                     style={{ flex: 1, minWidth: 220, background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 12px", fontSize: 12.5, color: "#0f172a" }}
                   />
                 </div>
