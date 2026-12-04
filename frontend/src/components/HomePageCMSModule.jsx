@@ -151,20 +151,20 @@ export default function HomePageCMSModule() {
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
-                background: active ? "#38bdf8" : "rgba(13, 36, 78, 0.7)",
-                color: active ? "#f0f9ff" : "#ffffff",
-                border: active ? "none" : "1px solid rgba(96, 165, 250, 0.25)",
+                background: active ? "linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%)" : "#ffffff",
+                color: active ? "#ffffff" : "#0f172a",
+                border: active ? "1px solid #0284c7" : "1px solid #cbd5e1",
                 borderRadius: 8,
                 padding: "8px 14px",
                 fontSize: 12.5,
-                fontWeight: active ? 700 : 500,
+                fontWeight: active ? 700 : 600,
                 cursor: "pointer",
                 whiteSpace: "nowrap",
-                boxShadow: active ? "0 2px 10px #7dd3fc" : "none",
+                boxShadow: active ? "0 4px 12px rgba(2, 132, 199, 0.25)" : "none",
                 transition: "all 0.15s ease",
               }}
             >
-              <Icon size={14} color={active ? "#f0f9ff" : "#ffffff"} /> {s.label}
+              <Icon size={14} color={active ? "#ffffff" : "#0284c7"} /> {s.label}
             </button>
           );
         })}

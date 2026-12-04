@@ -315,84 +315,84 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
   const coverageGain = 100 - roiAuditRate;
   const potentialRecoveredRevenueINR = Math.round((roiCallVolume * 0.08) * 1200); // 8% buying signals * ₹1200 avg margin
 
-  // Fallback defaults from CMS
+  // Fallback defaults from CMS (Simple, clear Indian English)
   const hero = cms?.hero || {
-    badge: "ISO 9001:2015 & ISO/IEC 27001 Certified Quality Platform",
-    headline: "Autonomous Call Quality Governance & Predictive Sales Intelligence",
-    subheadline: "Audit 100% of customer interactions across voice, chat, and email in real time. Detect buying signals, forecast deal revenue, enforce zero-tolerance ISO compliance, and deliver targeted agent coaching—all in sub-minute turnaround.",
-    ctaPrimaryText: "Select Plan & Request Demo",
-    ctaSecondaryText: "Simulate Enterprise ROI",
+    badge: "ISO 9001 & ISO 27001 Certified Quality Platform",
+    headline: "Check Every Customer Call Automatically with Smart AI",
+    subheadline: "Check 100% of your calls, chats, and emails in under 1 minute. Find good sales leads, stop mistakes early, and help your agents speak better with customers.",
+    ctaPrimaryText: "Book a Free Demo",
+    ctaSecondaryText: "Calculate Your Savings",
     stats: [
-      { label: "Interaction Audits", value: "10M+" },
-      { label: "Scoring Accuracy", value: "99.4%" },
-      { label: "QA Cost Reduction", value: "85%" },
-      { label: "Cloudflare SLA Uptime", value: "99.99%" },
+      { label: "Calls Checked", value: "10M+" },
+      { label: "AI Accuracy", value: "99.4%" },
+      { label: "Cost Saved", value: "85%" },
+      { label: "System Uptime", value: "99.99%" },
     ],
   };
 
   const about = cms?.about || {
-    badge: "About AuditAI Qalyzer Platform",
-    title: "Transforming Quality Governance with Stage 2 AI Intelligence",
-    description: "AuditAI was engineered from the ground up for modern enterprise contact centers, BPOs, and revenue teams. Legacy QA tools inspect less than 2% of calls with delayed manual scorecards. AuditAI inspects 100% of calls, chats, and emails with sub-minute turnaround and mathematical precision.",
-    mission: "Our mission is to empower frontline teams with real-time conversational clarity, actionable coaching, and predictive customer satisfaction tracking.",
+    badge: "About AuditAI Platform",
+    title: "Simple, Fast, and Accurate Call Checking for Every Team",
+    description: "Normally, managers can check only 2% of calls by hand. AuditAI checks 100% of your calls, chats, and emails automatically in less than one minute.",
+    mission: "Our goal is to help Indian call centers and sales teams give better service, save time, and grow revenue.",
     highlights: [
-      "Stage 2 AI evaluation adhering strictly to versioned client SOPs and ISO 9001 frameworks",
-      "Instant buying signals extraction and revenue win-probability scoring (0–100%)",
-      "Automated root cause analysis and negative sentiment escalation alerts",
-      "Enterprise Cloudflare D1 SQL relational storage & R2 encrypted audio vaults",
+      "Checks every call using your company's own rules and checklist",
+      "Finds customer interest and buying signals automatically",
+      "Sends instant alerts when a customer is unhappy or a rule is broken",
+      "Stores call data and recordings safely in Cloudflare D1 & R2",
     ],
-    yearsInBusiness: "6+ Years Enterprise Experience",
-    complianceStandard: "ISO 9001, ISO 27001, SOC-2 Type II, HIPAA & PCI-DSS Compliant",
+    yearsInBusiness: "6+ Years Experience",
+    complianceStandard: "ISO 9001, ISO 27001, SOC-2 Type II & Data Safe",
   };
 
   const features = cms?.features || [
     {
       id: "feat_1",
-      title: "AI Sales & Conversion Forecasting",
-      description: "Extracts structured buying signals (purchase intent, budget confirmed, competitor mentions, pricing objections). Calculates 0–100% win probability and groups leads into Commit, Best Case, and At-Risk buckets.",
-      category: "Sales Intelligence",
+      title: "AI Sales Lead & Revenue Finder",
+      description: "Finds customers who are ready to buy, checks their budget, and shows which deals are most likely to close.",
+      category: "Sales Help",
       icon: "TrendingUp",
-      badge: "PRD Stage 2"
+      badge: "Smart Sales"
     },
     {
       id: "feat_2",
-      title: "\"Data Fishing\" Semantic Discovery",
-      description: "Natural-language \"Ask Qalyzer\" search bar across thousands of calls and messages. Automatically clusters recurring objections, product bugs, and churn reasons with vector embeddings.",
-      category: "Deep Analytics",
+      title: "Easy Search Across All Calls",
+      description: "Type any question in plain English to search across thousands of calls. Find common customer problems and complaints in seconds.",
+      category: "Fast Search",
       icon: "Search",
-      badge: "Vector Search"
+      badge: "AI Search"
     },
     {
       id: "feat_3",
-      title: "\"What Could Have Been Done Better\" Coaching Engine",
-      description: "Pinpoints exact missed opportunities turn-by-turn with side-by-side comparisons of agent statements versus ideal script rewrites aligned with company SOPs.",
-      category: "Frontline Coaching",
+      title: "Step-by-Step Agent Coaching",
+      description: "Shows what the agent said and what they could have said better, so your team improves quickly.",
+      category: "Team Training",
       icon: "BookOpen",
-      badge: "One-Click Feedback"
+      badge: "Easy Coaching"
     },
     {
       id: "feat_4",
-      title: "Dynamic SOP Knowledge Hub & Impact Reports",
-      description: "Self-serve knowledge hub with effective dates and a versioned rule engine. Audits historical calls against the exact rules active on that date, and generates executive business impact reports.",
-      category: "Governance & SOP",
+      title: "Custom Company Rules & SOPs",
+      description: "Upload your own company rules and call checklist. AuditAI checks every call strictly against your rules.",
+      category: "Quality Rules",
       icon: "Shield",
-      badge: "Versioned Rules"
+      badge: "Custom SOP"
     },
     {
       id: "feat_5",
-      title: "Predictive CSAT & Emotional Tone Tracking",
-      description: "Monitors emotional tone, silence duration, and sentiment progression turn-by-turn to predict customer satisfaction and flag escalation risks before the conversation closes.",
-      category: "Customer Experience",
+      title: "Customer Mood & Alert System",
+      description: "Tracks if the customer is happy, angry, or silent during the call, and alerts managers immediately.",
+      category: "Customer Care",
       icon: "Smile",
-      badge: "Real-Time Flags"
+      badge: "Live Alerts"
     },
     {
       id: "feat_6",
-      title: "Dual Gateways: PayU & Razorpay Subscriptions",
-      description: "Seamless enterprise billing integration with SHA-512 PayU and HMAC SHA-256 Razorpay verification, instant tier upgrades, multi-seat licensing, and automated GST-compliant invoicing.",
-      category: "Enterprise Billing",
+      title: "Easy PayU, Razorpay & UPI Billing",
+      description: "Simple monthly plans with PayU, Razorpay, and UPI QR support plus automatic GST invoices.",
+      category: "Simple Billing",
       icon: "CreditCard",
-      badge: "PayU & Razorpay"
+      badge: "PayU & UPI"
     }
   ];
 
@@ -501,28 +501,28 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
   const faqs = cms?.faqs || [
     {
       id: "faq_1",
-      question: "How does AuditAI evaluate 100% of calls instead of legacy 2% sampling?",
-      answer: "AuditAI streams telephony recordings directly from your telephony provider (Knowlarity, Twilio, Genesis, or Cloudflare R2 vaults) through an asynchronous distributed pipeline. It executes automatic speech transcription, speaker diarization, and Stage 2 LLM rubric evaluation simultaneously within 45 seconds of call completion."
+      question: "How does AuditAI check 100% of calls automatically?",
+      answer: "AuditAI connects with your call system (like Knowlarity or Twilio). As soon as a call ends, our AI writes down the full conversation and checks it against your rules in under 1 minute."
     },
     {
       id: "faq_2",
-      question: "How accurate is the Hindi, English, and Hinglish speech recognition?",
-      answer: "AuditAI leverages custom acoustic fine-tuning specifically tailored for Indian contact centers, achieving over 99.4% word precision across Indian English, pure Hindi, and mixed conversational Hinglish with colloquial accent tolerance."
+      question: "Does it understand Hindi, English, and Hinglish?",
+      answer: "Yes. AuditAI is specially trained for Indian accents and understands English, Hindi, and mixed Hinglish clearly with 99.4% accuracy."
     },
     {
       id: "faq_3",
-      question: "Can we customize the audit parameters to our company's unique SOP?",
-      answer: "Yes. AuditAI includes a dynamic custom parameter builder and an SOP rule engine where you define scoring rubrics, weights, zero-tolerance non-negotiable auto-fails, and effective dates. Historical calls are always audited against the rules active on that specific date."
+      question: "Can we set our own company rules and checklist?",
+      answer: "Yes. You can add your own questions, marks, and must-follow rules anytime from the admin dashboard."
     },
     {
       id: "faq_4",
-      question: "What ISO and regulatory compliance standards are implemented?",
-      answer: "AuditAI is architected in accordance with ISO 9001:2015 Quality Management Systems and ISO/IEC 27001:2022 Information Security Management. Customer call recordings are encrypted with AES-256 in dedicated isolated multi-tenant buckets with automated 90-day retention purge compliance."
+      question: "Is our call data and customer information safe?",
+      answer: "Yes. AuditAI follows ISO 9001 and ISO 27001 safety rules. All recordings and data are encrypted and stored safely."
     },
     {
       id: "faq_5",
-      question: "How do the PayU and Razorpay payment and billing gateways work?",
-      answer: "AuditAI natively integrates dual payment gateways: PayU Hosted Checkout (with SHA-512 cryptographic verification) and Razorpay Native Modal (with HMAC SHA-256 verification). Enterprise clients can choose their preferred gateway for seamless automated invoicing, corporate credit card billing, UPI, or net banking with instant GST tax invoices."
+      question: "How can we pay for our monthly plan?",
+      answer: "You can pay easily using PayU, Razorpay, or UPI Dynamic QR with instant GST billing."
     }
   ];
 
@@ -532,15 +532,15 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
     salesEmail: "enterprise-sales@auditai.io",
     phone: "+91 (080) 4567-8900",
     emergencyHotline: "+91 98765 43210",
-    supportHours: "Monday – Saturday: 9:00 AM – 9:00 PM IST (24/7 Critical SLA for Enterprise)",
+    supportHours: "Monday – Saturday: 9:00 AM – 9:00 PM IST",
     address: "Tower 4, Level 9, Cyber City Tech Park, Outer Ring Road, Bengaluru, Karnataka 560103, India",
   };
 
   const legal = cms?.legal || {};
   const footer = cms?.footer || {
-    tagline: "The Autonomous Quality Assurance & Sales Intelligence Standard for Modern Contact Centers.",
+    tagline: "Simple and smart AI call checking for Indian businesses and call centers.",
     copyright: "© 2026 AuditAI Technologies Pvt. Ltd. All rights reserved.",
-    disclaimer: "Enterprise Qalyzer v2.0 Platform is engineered for ISO 9001, ISO 27001, SOC-2 Type II, and HIPAA compliance environments.",
+    disclaimer: "Built for ISO 9001 & ISO 27001 quality and security standards.",
   };
 
   // 4-Stage Pipeline Data
@@ -628,7 +628,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
       minHeight: "100vh",
       backgroundColor: "#F8FAFC",
       color: "#0F172A",
-      fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontFamily: "'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
       position: "relative",
       overflowX: "hidden",
     }}>
@@ -721,6 +721,71 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
           transform: translateY(-1px);
         }
       `}</style>
+
+      {/* -------------------- Stylish Sticky Top Navbar -------------------- */}
+      <header style={{
+        position: "sticky",
+        top: 10,
+        zIndex: 100,
+        maxWidth: 1320,
+        margin: "12px auto 0",
+        padding: "0 16px",
+      }}>
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          background: "rgba(255, 255, 255, 0.92)",
+          backdropFilter: "blur(14px)",
+          border: "1px solid #cbd5e1",
+          borderRadius: 999,
+          padding: "8px 14px",
+          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
+          flexWrap: "wrap",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 6 }}>
+            <div style={{ width: 30, height: 30, borderRadius: 8, background: "linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 800, fontSize: 13, fontFamily: "'Sora', sans-serif" }}>
+              AI
+            </div>
+            <span style={{ fontWeight: 800, fontSize: 15, color: "#0f172a", fontFamily: "'Sora', sans-serif", letterSpacing: "-0.02em" }}>
+              AuditAI
+            </span>
+          </div>
+
+          <nav aria-label="Section Navigation" style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
+            <a href="#how-it-works" className="hero-nav-pill"><Activity size={13} color="#0284C7" /> Architecture</a>
+            <a href="#features" className="hero-nav-pill"><Layers size={13} color="#0284C7" /> Capabilities</a>
+            <a href="#roi-calculator" className="hero-nav-pill"><Calculator size={13} color="#0284C7" /> ROI Simulator</a>
+            <a href="#iso-standards" className="hero-nav-pill"><Shield size={13} color="#0284C7" /> ISO Standards</a>
+            <a href="#pricing-enquiry" className="hero-nav-pill"><CreditCard size={13} color="#0284C7" /> Pricing &amp; Trial</a>
+            <a href="#team" className="hero-nav-pill"><Users size={13} color="#0284C7" /> Leadership</a>
+            <a href="#faqs" className="hero-nav-pill"><HelpCircle size={13} color="#0284C7" /> FAQs</a>
+            <a href="#contact" className="hero-nav-pill"><Headphones size={13} color="#0284C7" /> Contact &amp; SLA</a>
+          </nav>
+
+          <button
+            onClick={() => onOpenAdminLogin && onOpenAdminLogin()}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              background: "linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: 999,
+              padding: "8px 16px",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+              fontFamily: "'Sora', sans-serif",
+            }}
+          >
+            <LogIn size={13} /> Sign In
+          </button>
+        </div>
+      </header>
+
       {/* -------------------- 1. Hero Showcase Section -------------------- */}
       <section style={{
         maxWidth: 1320,
@@ -783,7 +848,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
               color: "#334155",
               letterSpacing: "0.01em",
             }}>
-              <span>ISO 9001:2015 & ISO/IEC 27001 Certified Quality Platform</span>
+              <span>{hero.badge}</span>
               <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#059669" }} />
               <span style={{ color: "#059669", background: "#ECFDF5", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>SOC-2 Type II Verified</span>
             </div>
@@ -791,29 +856,29 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
 
           {/* Majestic Hero Headline */}
           <h1 style={{
-            fontSize: "clamp(34px, 5.2vw, 56px)",
+            fontSize: "clamp(34px, 5.2vw, 54px)",
             fontWeight: 800,
-            fontFamily: "'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif",
-            lineHeight: 1.14,
-            maxWidth: 1040,
+            fontFamily: "'Sora', 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif",
+            lineHeight: 1.16,
+            maxWidth: 1000,
             margin: "0 auto 20px",
-            letterSpacing: "-0.03em",
+            letterSpacing: "-0.025em",
             color: "#0F172A",
           }}>
-            Autonomous Call Quality Governance & <span style={{ background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Predictive Sales Intelligence</span>
+            {hero.headline}
           </h1>
 
           {/* Refined High-Contrast Subtitle */}
           <p style={{
-            fontSize: "clamp(15px, 1.8vw, 17.5px)",
+            fontSize: "clamp(15.5px, 1.8vw, 18px)",
             color: "#334155",
-            maxWidth: 820,
+            maxWidth: 780,
             margin: "0 auto 36px",
             lineHeight: 1.7,
-            fontWeight: 400,
-            letterSpacing: "0.01em",
+            fontWeight: 500,
+            fontFamily: "'DM Sans', 'Plus Jakarta Sans', sans-serif",
           }}>
-            Audit 100% of customer interactions across voice, chat, and email in real time. Detect buying signals, forecast deal revenue, enforce zero-tolerance ISO compliance, and deliver targeted agent coaching—all in sub-minute turnaround.
+            {hero.subheadline}
           </p>
 
           {/* Primary High-Impact CTA Row */}
@@ -949,33 +1014,7 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
             </button>
           </div>
 
-          {/* Quick-Jump Section Navigation Grid (Symmetric, No Awkward Solitary Wrapping) */}
-          <nav aria-label="Section Navigation" className="hero-nav-grid">
-            <a href="#how-it-works" className="hero-nav-pill">
-              <Activity size={13} color="#0284C7" /> Architecture
-            </a>
-            <a href="#features" className="hero-nav-pill">
-              <Layers size={13} color="#0284C7" /> Capabilities
-            </a>
-            <a href="#roi-calculator" className="hero-nav-pill">
-              <Calculator size={13} color="#0284C7" /> ROI Simulator
-            </a>
-            <a href="#iso-standards" className="hero-nav-pill">
-              <Shield size={13} color="#0284C7" /> ISO Standards
-            </a>
-            <a href="#pricing-enquiry" className="hero-nav-pill">
-              <CreditCard size={13} color="#0284C7" /> Pricing & Trial
-            </a>
-            <a href="#team" className="hero-nav-pill">
-              <Users size={13} color="#0284C7" /> Leadership
-            </a>
-            <a href="#faqs" className="hero-nav-pill">
-              <HelpCircle size={13} color="#0284C7" /> FAQs
-            </a>
-            <a href="#contact" className="hero-nav-pill">
-              <Headphones size={13} color="#0284C7" /> Contact & SLA
-            </a>
-          </nav>
+          {/* Navigation moved to sticky top bar */}
 
           {/* High-Tech Animated KPI Dashboard Strip */}
           <div style={{

@@ -239,6 +239,178 @@ const DEFAULT_GATEWAYS = {
   },
 };
 
+const DEFAULT_HOME_CMS = {
+  hero: {
+    badge: "ISO 9001 & ISO 27001 Certified Quality Platform",
+    headline: "Check Every Customer Call Automatically with Smart AI",
+    subheadline: "Check 100% of your calls, chats, and emails in under 1 minute. Find good sales leads, stop mistakes early, and help your agents speak better with customers.",
+    ctaPrimaryText: "Book a Free Demo",
+    ctaSecondaryText: "Calculate Your Savings",
+    stats: [
+      { label: "Calls Checked", value: "10M+" },
+      { label: "AI Accuracy", value: "99.4%" },
+      { label: "Cost Saved", value: "85%" },
+      { label: "System Uptime", value: "99.99%" },
+    ],
+  },
+  about: {
+    badge: "About AuditAI Platform",
+    title: "Simple, Fast, and Accurate Call Checking for Every Team",
+    description: "Normally, managers can check only 2% of calls by hand. AuditAI checks 100% of your calls, chats, and emails automatically in less than one minute.",
+    mission: "Our goal is to help Indian call centers and sales teams give better service, save time, and grow revenue.",
+    highlights: [
+      "Checks every call using your company's own rules and checklist",
+      "Finds customer interest and buying signals automatically",
+      "Sends instant alerts when a customer is unhappy or a rule is broken",
+      "Stores call data and recordings safely in Cloudflare D1 & R2",
+    ],
+    yearsInBusiness: "6+ Years Experience",
+    complianceStandard: "ISO 9001, ISO 27001, SOC-2 Type II & Data Safe",
+  },
+  features: [
+    {
+      id: "feat_1",
+      title: "AI Sales Lead & Revenue Finder",
+      description: "Finds customers who are ready to buy, checks their budget, and shows which deals are most likely to close.",
+      category: "Sales Help",
+      icon: "TrendingUp",
+      badge: "Smart Sales",
+    },
+    {
+      id: "feat_2",
+      title: "Easy Search Across All Calls",
+      description: "Type any question in plain English to search across thousands of calls. Find common customer problems and complaints in seconds.",
+      category: "Fast Search",
+      icon: "Search",
+      badge: "AI Search",
+    },
+    {
+      id: "feat_3",
+      title: "Step-by-Step Agent Coaching",
+      description: "Shows what the agent said and what they could have said better, so your team improves quickly.",
+      category: "Team Training",
+      icon: "BookOpen",
+      badge: "Easy Coaching",
+    },
+    {
+      id: "feat_4",
+      title: "Custom Company Rules & SOPs",
+      description: "Upload your own company rules and call checklist. AuditAI checks every call strictly against your rules.",
+      category: "Quality Rules",
+      icon: "Shield",
+      badge: "Custom SOP",
+    },
+    {
+      id: "feat_5",
+      title: "Customer Mood & Alert System",
+      description: "Tracks if the customer is happy, angry, or silent during the call, and alerts managers immediately.",
+      category: "Customer Care",
+      icon: "Smile",
+      badge: "Live Alerts",
+    },
+    {
+      id: "feat_6",
+      title: "Easy PayU, Razorpay & UPI Billing",
+      description: "Simple monthly plans with PayU, Razorpay, and UPI QR support plus automatic GST invoices.",
+      category: "Simple Billing",
+      icon: "CreditCard",
+      badge: "PayU & UPI",
+    },
+  ],
+  pricing: [
+    {
+      id: "plan_starter",
+      name: "Starter Pilot",
+      price: 4999,
+      interval: "month",
+      callMinutes: 2500,
+      agentSeats: 5,
+      features: ["100% Automatic Call Checking", "Knowlarity Call Sync", "Custom SOP Checklist", "Daily Email + CSV Reports", "Standard Email Support"],
+      popular: false,
+    },
+    {
+      id: "plan_growth",
+      name: "Growth Professional",
+      price: 9999,
+      interval: "month",
+      callMinutes: 10000,
+      agentSeats: 20,
+      features: ["Everything in Starter Pilot", "AI Sales Lead Finder", "Agent Coaching Suggestions", "Easy Call Search", "Customer Mood Tracking", "Priority Support"],
+      popular: true,
+    },
+    {
+      id: "plan_enterprise",
+      name: "Enterprise Ultra",
+      price: 24999,
+      interval: "month",
+      callMinutes: 50000,
+      agentSeats: "Unlimited",
+      features: ["Everything in Growth", "Hindi, English & Hinglish Tuning", "Multi-Company Role Controls", "Cloudflare D1 & R2 Vault", "24/7 Phone & SLA Support"],
+      popular: false,
+    },
+  ],
+  enquiry: {
+    title: "Book Your Free Live Demo",
+    subtitle: "Fill this short form and our team will contact you to set up your free trial.",
+    buttonText: "Submit Request",
+  },
+  clients_with_us: [
+    { id: "cl_1", name: "Acme Telephony Solutions", sector: "Telecom", badge: "Enterprise" },
+    { id: "cl_2", name: "FinServe India", sector: "Fintech", badge: "ISO Verified" },
+  ],
+  team: [
+    { id: "tm_1", name: "Dr. Aris Thorne", role: "Chief Executive Officer", bio: "15+ years leading voice AI and customer quality teams.", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80", linkedin: "https://linkedin.com" },
+    { id: "tm_2", name: "Marcus Vance", role: "Chief Technology Officer", bio: "Expert in Hindi, English & Hinglish speech AI and Cloudflare systems.", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80", linkedin: "https://linkedin.com" },
+  ],
+  faqs: [
+    {
+      id: "faq_1",
+      question: "How does AuditAI check 100% of calls automatically?",
+      answer: "AuditAI connects with your call system (like Knowlarity or Twilio). As soon as a call ends, our AI writes down the full conversation and checks it against your rules in under 1 minute.",
+    },
+    {
+      id: "faq_2",
+      question: "Does it understand Hindi, English, and Hinglish?",
+      answer: "Yes. AuditAI is specially trained for Indian accents and understands English, Hindi, and mixed Hinglish clearly with 99.4% accuracy.",
+    },
+    {
+      id: "faq_3",
+      question: "Can we set our own company rules and checklist?",
+      answer: "Yes. You can add your own questions, marks, and must-follow rules anytime from the admin dashboard.",
+    },
+    {
+      id: "faq_4",
+      question: "Is our call data and customer information safe?",
+      answer: "Yes. AuditAI follows ISO 9001 and ISO 27001 safety rules. All recordings and data are encrypted and stored safely.",
+    },
+    {
+      id: "faq_5",
+      question: "How can we pay for our monthly plan?",
+      answer: "You can pay easily using PayU, Razorpay, or UPI Dynamic QR with instant GST billing.",
+    },
+  ],
+  contactInfo: {
+    companyName: "AuditAI Technologies Pvt. Ltd.",
+    email: "contact@auditai.io",
+    salesEmail: "enterprise-sales@auditai.io",
+    phone: "+91 (080) 4567-8900",
+    emergencyHotline: "+91 98765 43210",
+    supportHours: "Monday – Saturday: 9:00 AM – 9:00 PM IST",
+    address: "Tower 4, Level 9, Cyber City Tech Park, Bengaluru, Karnataka 560103, India",
+  },
+  legal: {
+    privacyPolicy: "We keep your call recordings and user details safe and never share them with third parties.",
+    termsOfService: "Services are provided under ISO 27001 quality and security standards.",
+    acceptableUse: "Use AuditAI only for lawful business quality checking and training.",
+    refundPolicy: "Monthly plans can be cancelled before the next billing cycle.",
+  },
+  footer: {
+    tagline: "Simple and smart AI call checking for Indian businesses and call centers.",
+    copyright: "© 2026 AuditAI Technologies Pvt. Ltd. All rights reserved.",
+    disclaimer: "Built for ISO 9001 & ISO 27001 quality and security standards.",
+  },
+};
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -540,6 +712,20 @@ async function handleEdgeApi(request, env, url) {
   }
 
   // 2. Admin Portal & Role/Company Governance (Backed by Cloudflare D1)
+  if (path === "/api/public/home-cms" || path === "/api/admin-portal/home-cms") {
+    let row = env.DB ? await env.DB.prepare("SELECT cms_json FROM home_cms_config WHERE id = 'default'").first() : null;
+    let cmsData = row ? JSON.parse(row.cms_json) : { ...DEFAULT_HOME_CMS };
+    if (request.method === "PUT" && path === "/api/admin-portal/home-cms") {
+      cmsData = { ...cmsData, ...body };
+      if (env.DB) {
+        await env.DB.prepare("INSERT OR REPLACE INTO home_cms_config (id, cms_json, updated_at) VALUES ('default', ?, datetime('now'))")
+          .bind(JSON.stringify(cmsData))
+          .run();
+      }
+    }
+    return json({ success: true, data: cmsData });
+  }
+
   if (path === "/api/admin-portal/role-features") {
     if (request.method === "PUT" && body.role && Array.isArray(body.features)) {
       const clean = [...new Set(body.features)];
