@@ -627,6 +627,8 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
     <div style={{
       minHeight: "100vh",
       backgroundColor: "#F8FAFC",
+      backgroundImage: "radial-gradient(#cbd5e1 0.75px, transparent 0.75px), radial-gradient(circle at 18% 0%, rgba(14, 165, 233, 0.08) 0%, transparent 45%), radial-gradient(circle at 82% 8%, rgba(37, 99, 235, 0.08) 0%, transparent 40%)",
+      backgroundSize: "28px 28px, 100% 100%, 100% 100%",
       color: "#0F172A",
       fontFamily: "'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
       position: "relative",
@@ -715,10 +717,19 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
           transition: all 0.2s ease;
         }
         .hero-nav-pill:hover {
-          background: #E0F2FE;
-          border-color: #BAE6FD;
-          color: #0284C7;
+          background: linear-gradient(135deg, #e0f2fe 0%, #eff6ff 100%);
+          border-color: #7dd3fc;
+          color: #0369a1;
           transform: translateY(-1px);
+          box-shadow: 0 3px 10px rgba(2, 132, 199, 0.12);
+        }
+        .stylish-showcase-card {
+          transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+        }
+        .stylish-showcase-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 18px 38px rgba(15, 23, 42, 0.09);
+          border-color: #38bdf8 !important;
         }
       `}</style>
 
@@ -984,8 +995,8 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
                 padding: "2px 6px",
                 transition: "color 0.2s",
               }}
-              onMouseEnter={e => e.currentTarget.style.color = "#38bdf8"}
-              onMouseLeave={e => e.currentTarget.style.color = "#ffffff"}
+              onMouseEnter={e => e.currentTarget.style.color = "#0284c7"}
+              onMouseLeave={e => e.currentTarget.style.color = "#0F172A"}
             >
               <ShieldCheck size={13} color="#0284C7" /> Administrator Login
             </button>
@@ -1005,14 +1016,66 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
                 padding: "2px 6px",
                 transition: "color 0.2s",
               }}
-              onMouseEnter={e => e.currentTarget.style.color = "#38bdf8"}
-              onMouseLeave={e => e.currentTarget.style.color = "#ffffff"}
+              onMouseEnter={e => e.currentTarget.style.color = "#0284c7"}
+              onMouseLeave={e => e.currentTarget.style.color = "#0F172A"}
             >
               <UserCheck size={13} color="#0284C7" /> Partner / Client Login
             </button>
           </div>
 
-          {/* Navigation moved to sticky top bar */}
+          {/* Stylish Live AI Call Audit Preview Card */}
+          <div
+            className="stylish-showcase-card"
+            style={{
+              maxWidth: 940,
+              margin: "0 auto",
+              background: "rgba(255, 255, 255, 0.94)",
+              backdropFilter: "blur(14px)",
+              border: "1px solid #cbd5e1",
+              borderRadius: 20,
+              padding: "22px 26px",
+              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.08)",
+              textAlign: "left",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, paddingBottom: 16, borderBottom: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 0 4px rgba(16,185,129,0.2)", animation: "liveDotPulse 2s infinite" }} />
+                <span style={{ fontSize: 13, fontWeight: 800, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>
+                  Live Call Audit Preview · #AUD-9482
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 700, background: "#e0f2fe", color: "#0369a1", padding: "3px 9px", borderRadius: 999 }}>
+                  Hinglish · 4m 18s
+                </span>
+              </div>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#047857", background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "4px 12px", borderRadius: 999 }}>
+                Checked in 38 seconds
+              </span>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginTop: 18 }}>
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Quality Score</div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: "#0284c7", fontFamily: "'Sora', sans-serif", marginTop: 4 }}>96 / 100</div>
+                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>All 8 SOP checks passed</div>
+              </div>
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Customer Mood</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: "#059669", fontFamily: "'Sora', sans-serif", marginTop: 6 }}>Happy (+0.84)</div>
+                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>Polite greeting &amp; clear tone</div>
+              </div>
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Sales Signal</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: "#1d4ed8", fontFamily: "'Sora', sans-serif", marginTop: 6 }}>Ready to Buy</div>
+                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>Asked for pricing &amp; demo</div>
+              </div>
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Coaching Tip</div>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a", marginTop: 6 }}>Send renewal link on call</div>
+                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 4 }}>Auto-shared to manager</div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
