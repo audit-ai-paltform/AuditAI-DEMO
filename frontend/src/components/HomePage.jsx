@@ -4,6 +4,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
+  MapPin,
+  Clock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  ExternalLink,
+  Globe,
 } from "lucide-react";
 
 const SLIDES = [
@@ -269,6 +276,28 @@ const LEGAL_POLICIES = {
       {
         heading: "4. Term, Termination & Data Return",
         body: "Upon termination or expiry of the service agreement, the Client may export all audit logs, transcripts, and reports within 30 days, after which tenant data is securely purged unless retention is required by Indian law.",
+      },
+    ],
+  },
+  corporate: {
+    eyebrow: "QALYZER CORPORATE GOVERNANCE · FY 2026–2027",
+    title: "Corporate Policy (2026–2027)",
+    sections: [
+      {
+        heading: "1. Corporate Governance & Ethical AI Charter (2026–2027)",
+        body: "Qalyzer operates under strict zero-hallucination evidence verification, client-isolated multi-tenancy, and transparent human-in-the-loop QA governance for FY 2026–2027.",
+      },
+      {
+        heading: "2. Anti-Bribery, Data Ethics & Model Non-Training",
+        body: "No client call recording, chat log, or email thread is ever used to train third-party foundation models without explicit written consent. All AI vendors operate under zero-retention / non-training agreements.",
+      },
+      {
+        heading: "3. Security Certifications & Trust Centre",
+        body: "Qalyzer maintains active compliance readiness for DPDP Act 2023, IT Act 2000, ISO 27001, and SOC 2 Type II, with independent penetration testing and encrypted daily backups.",
+      },
+      {
+        heading: "4. Grievance & Escalation Matrix",
+        body: "Corporate, compliance, and privacy escalations may be directed to our designated Grievance Officer at grievance@qalyzer.in or Customer Care at support@qalyzer.in.",
       },
     ],
   },
@@ -1066,74 +1095,296 @@ export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterC
         </section>
       </main>
 
-      {/* Footer */}
+      {/* Enterprise Footer */}
       <footer
         style={{
           position: "relative",
           zIndex: 10,
-          borderTop: "1px solid rgba(36, 50, 82, 0.7)",
-          padding: "24px",
+          borderTop: "1px solid rgba(36, 50, 82, 0.85)",
+          background: "linear-gradient(180deg, rgba(14, 21, 37, 0.65) 0%, #070b14 100%)",
+          padding: "56px 24px 28px",
+          overflow: "hidden",
         }}
       >
+        {/* Transparent Watermark / Branding Callout */}
         <div
+          aria-hidden="true"
           style={{
-            maxWidth: 1200,
-            margin: "0 auto",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 16,
-            flexWrap: "wrap",
+            position: "absolute",
+            top: 10,
+            left: "50%",
+            transform: "translateX(-50%)",
+            fontSize: "clamp(48px, 9vw, 124px)",
+            fontWeight: 800,
+            letterSpacing: "0.08em",
+            color: "rgba(255, 255, 255, 0.03)",
+            WebkitTextStroke: "1px rgba(34, 211, 238, 0.09)",
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            userSelect: "none",
+            fontFamily: "'Sora', 'Plus Jakarta Sans', sans-serif",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <span className="font-display" style={{ color: "#ffffff", fontWeight: 700, fontSize: 15 }}>Qalyzer</span>
-            <span style={{ color: "#94a3b8", fontSize: 13 }}>End-to-End AI Audit · Call · Chat · Bot · Email</span>
+          QALYZER · 100% QA
+        </div>
+
+        <div style={{ maxWidth: 1200, margin: "0 auto", position: "relative", zIndex: 2 }}>
+          {/* Transparent Tagline Callout Banner */}
+          <div
+            style={{
+              background: "rgba(21, 31, 54, 0.45)",
+              backdropFilter: "blur(8px)",
+              border: "1px solid rgba(36, 50, 82, 0.85)",
+              borderRadius: 14,
+              padding: "16px 22px",
+              marginBottom: 36,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 14,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ color: "#22d3ee", fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>
+                BRAND CALLOUT
+              </span>
+              <span style={{ color: "rgba(241, 245, 249, 0.78)", fontSize: 14.5, fontWeight: 500 }}>
+                “Audit 100% of every customer conversation — zero blind spots, zero hallucinated evidence.”
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onEnterConsole && onEnterConsole("dashboard")}
+              style={{
+                background: "rgba(99, 102, 241, 0.2)",
+                border: "1px solid rgba(129, 140, 248, 0.55)",
+                color: "#ffffff",
+                borderRadius: 8,
+                padding: "7px 14px",
+                fontSize: 12.5,
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              Launch Qalyzer Console <ArrowRight size={13} />
+            </button>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              onClick={() => setActiveLegalKey("refund")}
-              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
-            >
-              Refund Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveLegalKey("terms")}
-              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
-            >
-              Terms and Conditions
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveLegalKey("privacy")}
-              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
-            >
-              Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveLegalKey("agreement")}
-              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
-            >
-              Agreement Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => onEnterConsole && onEnterConsole("dashboard")}
-              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
-            >
-              Demo Class
-            </button>
-            <button
-              type="button"
-              onClick={() => onEnterConsole && onEnterConsole("dashboard")}
-              style={{ background: "none", border: "none", color: "#22d3ee", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
-            >
-              Dashboard
-            </button>
+          {/* 4-Column Footer Grid */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+              gap: 28,
+              paddingBottom: 32,
+              borderBottom: "1px solid rgba(36, 50, 82, 0.7)",
+            }}
+          >
+            {/* Column 1: Brand, Logo Placeholder & Social Media */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    background: "linear-gradient(135deg, #6366f1 0%, #22d3ee 100%)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#ffffff",
+                    fontWeight: 800,
+                    fontSize: 16,
+                    boxShadow: "0 4px 16px rgba(99, 102, 241, 0.35)",
+                  }}
+                >
+                  <Sparkles size={18} />
+                </div>
+                <div>
+                  <div className="font-display" style={{ color: "#ffffff", fontWeight: 700, fontSize: 17 }}>Qalyzer</div>
+                  <div style={{ color: "#22d3ee", fontSize: 10.5, fontFamily: "'JetBrains Mono', monospace" }}>END-TO-END QA SUITE</div>
+                </div>
+              </div>
+              <p style={{ color: "#94a3b8", fontSize: 12.5, lineHeight: 1.6, margin: 0 }}>
+                Enterprise multi-tenant AI &amp; human quality assurance platform for Call, Chat, Bot &amp; Email teams across India and global contact centres.
+              </p>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                {[
+                  ["LinkedIn", "https://linkedin.com"],
+                  ["X / Twitter", "https://x.com"],
+                  ["YouTube", "https://youtube.com"],
+                  ["GitHub", "https://github.com"],
+                ].map(([label, href]) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      background: "#151f36",
+                      border: "1px solid #243252",
+                      color: "#cbd5e1",
+                      borderRadius: 7,
+                      padding: "5px 10px",
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      textDecoration: "none",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <Globe size={11} color="#22d3ee" /> {label}
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {/* Column 2: Legal & Corporate Policies */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              <div style={{ color: "#ffffff", fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Policies &amp; Quick Links</div>
+              {[
+                ["Refund Policy", () => setActiveLegalKey("refund")],
+                ["Terms and Conditions", () => setActiveLegalKey("terms")],
+                ["Privacy Policy", () => setActiveLegalKey("privacy")],
+                ["Agreement Policy", () => setActiveLegalKey("agreement")],
+                ["Corporate Policy (2026–2027)", () => setActiveLegalKey("corporate")],
+                ["Demo Class", () => onEnterConsole && onEnterConsole("dashboard")],
+                ["Dashboard", () => onEnterConsole && onEnterConsole("dashboard")],
+              ].map(([label, handler]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={handler}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    textAlign: "left",
+                    color: label === "Dashboard" ? "#22d3ee" : "#cbd5e1",
+                    fontSize: 12.5,
+                    fontWeight: label === "Dashboard" ? 600 : 500,
+                    cursor: "pointer",
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Column 3: Customer Care, Working Hours & Grievance Officer */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ color: "#ffffff", fontSize: 13, fontWeight: 700, marginBottom: 2 }}>Support &amp; Grievance Officer</div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, color: "#cbd5e1", fontSize: 12.5 }}>
+                <Mail size={14} color="#22d3ee" style={{ marginTop: 2, flexShrink: 0 }} />
+                <div>
+                  <div style={{ color: "#94a3b8", fontSize: 11 }}>Customer Care Email</div>
+                  <a href="mailto:support@qalyzer.in" style={{ color: "#ffffff", textDecoration: "none", fontWeight: 600 }}>support@qalyzer.in</a>
+                  <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 2 }}>Billing: billing@qalyzer.in</div>
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, color: "#cbd5e1", fontSize: 12.5 }}>
+                <Clock size={14} color="#22d3ee" style={{ marginTop: 2, flexShrink: 0 }} />
+                <div>
+                  <div style={{ color: "#94a3b8", fontSize: 11 }}>Working Hours</div>
+                  <div>Mon – Sat · 09:00 AM – 07:00 PM IST</div>
+                  <div style={{ color: "#34d399", fontSize: 11 }}>24×7 Automated QA Pipeline</div>
+                </div>
+              </div>
+              <div style={{ background: "#0e1525", border: "1px solid #243252", borderRadius: 8, padding: "9px 11px", fontSize: 11.5, color: "#cbd5e1" }}>
+                <div style={{ color: "#22d3ee", fontWeight: 700, fontSize: 10.5, fontFamily: "'JetBrains Mono', monospace" }}>GRIEVANCE OFFICER (DPDP ACT, 2023)</div>
+                <div style={{ marginTop: 3 }}>Email: <strong style={{ color: "#ffffff" }}>grievance@qalyzer.in</strong></div>
+                <div style={{ color: "#94a3b8", fontSize: 11 }}>Redressal SLA: Within 15 business days</div>
+              </div>
+            </div>
+
+            {/* Column 4: Company Address & Map Location */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ color: "#ffffff", fontSize: 13, fontWeight: 700, marginBottom: 2 }}>Registered Office &amp; Map</div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, color: "#cbd5e1", fontSize: 12.5, lineHeight: 1.5 }}>
+                <MapPin size={15} color="#22d3ee" style={{ marginTop: 2, flexShrink: 0 }} />
+                <div>
+                  <strong style={{ color: "#ffffff" }}>Qalyzer Technologies Pvt. Ltd.</strong><br />
+                  Hitech City, Madhapur, Hyderabad,<br />
+                  Telangana 500081, India
+                </div>
+              </div>
+              <a
+                href="https://maps.google.com/?q=HITEC+City+Madhapur+Hyderabad+500081"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: "block",
+                  background: "linear-gradient(135deg, rgba(21, 31, 54, 0.95) 0%, rgba(14, 21, 37, 0.95) 100%)",
+                  border: "1px solid #243252",
+                  borderRadius: 10,
+                  padding: "12px 14px",
+                  textDecoration: "none",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                  <span style={{ color: "#22d3ee", fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>17.4435° N, 78.3772° E</span>
+                  <ExternalLink size={12} color="#94a3b8" />
+                </div>
+                <div style={{ color: "#ffffff", fontSize: 12.5, fontWeight: 600 }}>View Interactive Map Location →</div>
+                <div style={{ color: "#94a3b8", fontSize: 11, marginTop: 2 }}>HITEC City Tech Corridor · India Data Residency</div>
+              </a>
+            </div>
+          </div>
+
+          {/* Secured Payment Gateways & Copyright Strip */}
+          <div
+            style={{
+              paddingTop: 22,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <div style={{ color: "#94a3b8", fontSize: 12 }}>
+              © 2026–2027 <strong style={{ color: "#ffffff" }}>Qalyzer</strong>. All rights reserved. ·{" "}
+              <button
+                type="button"
+                onClick={() => setActiveLegalKey("corporate")}
+                style={{ background: "none", border: "none", color: "#22d3ee", fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0 }}
+              >
+                Corporate Policy 2026–2027
+              </button>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#34d399", fontSize: 11.5, fontWeight: 600, marginRight: 4 }}>
+                <ShieldCheck size={14} /> 256-Bit SSL Secured · We Accept:
+              </span>
+              {[
+                { name: "PayU", color: "#a3e635" },
+                { name: "Razorpay", color: "#38bdf8" },
+                { name: "RuPay Cards", color: "#fb923c" },
+                { name: "UPI", color: "#34d399" },
+              ].map((gw) => (
+                <span
+                  key={gw.name}
+                  style={{
+                    background: "#151f36",
+                    border: "1px solid #243252",
+                    color: gw.color,
+                    borderRadius: 7,
+                    padding: "4px 10px",
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}
+                >
+                  {gw.name}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </footer>
