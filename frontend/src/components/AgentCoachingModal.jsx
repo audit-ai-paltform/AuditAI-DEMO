@@ -90,26 +90,27 @@ export default function AgentCoachingModal({ call, onClose }) {
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(4, 11, 24, 0.88)",
+        background: "rgba(7, 11, 20, 0.85)",
         backdropFilter: "blur(6px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         zIndex: 1100,
-        fontFamily: "Inter, sans-serif",
+        fontFamily: "'DM Sans', sans-serif",
       }}
     >
       <div
         style={{
           width: 880,
+          maxWidth: "95vw",
           maxHeight: "90vh",
-          background: "#ffffff",
-          border: "1px solid rgba(96, 165, 250, 0.28)",
-          borderRadius: 12,
+          background: "#0e1525",
+          border: "1px solid #243252",
+          borderRadius: 14,
           padding: 24,
           display: "flex",
           flexDirection: "column",
-          color: "#000000",
+          color: "#f1f5f9",
           overflow: "hidden",
         }}
       >
@@ -117,32 +118,32 @@ export default function AgentCoachingModal({ call, onClose }) {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#334155", textTransform: "uppercase" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#22d3ee", textTransform: "uppercase", fontFamily: "'JetBrains Mono', monospace" }}>
                 Qalyzer v2.0 Coaching Engine
               </span>
-              <span style={{ background: "#e0f2fe", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 4, fontSize: 10, padding: "2px 6px", color: "#000000", fontFamily: "JetBrains Mono" }}>
+              <span style={{ background: "rgba(99, 102, 241, 0.16)", border: "1px solid rgba(129, 140, 248, 0.4)", borderRadius: 4, fontSize: 10, padding: "2px 6px", color: "#ffffff", fontFamily: "'JetBrains Mono', monospace" }}>
                 Side-by-Side Review
               </span>
             </div>
-            <div style={{ fontSize: 18, fontWeight: 700, fontFamily: "Space Grotesk", marginTop: 4 }}>
+            <div style={{ fontSize: 18, fontWeight: 700, fontFamily: "'Plus Jakarta Sans', sans-serif", color: "#ffffff", marginTop: 4 }}>
               "What Could Have Been Done Better" Coaching Analysis
             </div>
-            <div style={{ fontSize: 12, color: "#0369a1", marginTop: 2 }}>
-              Interaction #{callId.slice(0, 8)} | Agent: <strong>{agentName}</strong> | Score: <strong>{call?.score || 85}%</strong>
+            <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
+              Interaction #{callId.slice(0, 8)} | Agent: <strong style={{ color: "#ffffff" }}>{agentName}</strong> | Score: <strong style={{ color: "#22d3ee" }}>{call?.score || 85}%</strong>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            style={{ background: "none", border: "none", color: "#0369a1", cursor: "pointer" }}
+            style={{ background: "#151f36", border: "1px solid #243252", borderRadius: 8, padding: 6, color: "#94a3b8", cursor: "pointer" }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Feedback loop notification */}
         {dispatchSuccess && (
-          <div style={{ background: "#e0f2fe", border: "1px solid #ffffff", borderRadius: 6, padding: "10px 14px", marginBottom: 14, fontSize: 12.5, display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ background: "rgba(52, 211, 153, 0.14)", border: "1px solid rgba(52, 211, 153, 0.4)", color: "#34d399", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 12.5, display: "flex", alignItems: "center", gap: 8 }}>
             <CheckCircle2 size={16} /> {dispatchSuccess}
           </div>
         )}
@@ -153,9 +154,9 @@ export default function AgentCoachingModal({ call, onClose }) {
             <div
               key={idx}
               style={{
-                background: "#f0f9ff",
-                border: "1px solid #FFFFFF",
-                borderRadius: 8,
+                background: "#151f36",
+                border: "1px solid #243252",
+                borderRadius: 10,
                 padding: 16,
               }}
             >
@@ -164,27 +165,28 @@ export default function AgentCoachingModal({ call, onClose }) {
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span
                     style={{
-                      background: "#e0f2fe",
-                      border: "1px solid rgba(96, 165, 250, 0.28)",
-                      color: "#000000",
+                      background: "rgba(34, 211, 238, 0.14)",
+                      border: "1px solid rgba(34, 211, 238, 0.35)",
+                      color: "#22d3ee",
                       fontSize: 10.5,
                       fontWeight: 700,
                       textTransform: "uppercase",
-                      padding: "2px 6px",
+                      padding: "2px 7px",
                       borderRadius: 4,
-                      fontFamily: "JetBrains Mono",
+                      fontFamily: "'JetBrains Mono', monospace",
                     }}
                   >
                     Timestamp: {m.timestamp || "01:15"}
                   </span>
                   <span
                     style={{
-                      background: "#ffffff",
-                      color: "#0F172A",
+                      background: "rgba(248, 113, 113, 0.14)",
+                      border: "1px solid rgba(248, 113, 113, 0.35)",
+                      color: "#f87171",
                       fontSize: 10.5,
                       fontWeight: 700,
                       textTransform: "uppercase",
-                      padding: "2px 6px",
+                      padding: "2px 7px",
                       borderRadius: 4,
                     }}
                   >
@@ -192,61 +194,61 @@ export default function AgentCoachingModal({ call, onClose }) {
                   </span>
                 </div>
 
-                <span style={{ fontSize: 11, color: "#334155" }}>
+                <span style={{ fontSize: 11, color: "#94a3b8" }}>
                   Missed Opportunity Turn #{m.turn_index || idx + 1}
                 </span>
               </div>
 
               {/* Missed Opportunity Summary */}
-              <div style={{ fontSize: 12, color: "#334155", marginBottom: 12, background: "#ffffff", border: "1px solid rgba(96, 165, 250, 0.28)", padding: 8, borderRadius: 6 }}>
-                <strong>Issue Detected:</strong> {m.missed_opportunity}
+              <div style={{ fontSize: 12.5, color: "#f1f5f9", marginBottom: 12, background: "#0e1525", border: "1px solid #243252", padding: 10, borderRadius: 8 }}>
+                <strong style={{ color: "#f59e0b" }}>Issue Detected:</strong> {m.missed_opportunity}
               </div>
 
               {/* Side-by-Side Comparison */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 {/* Left: What Agent Said */}
-                <div style={{ background: "#ffffff", border: "1px solid rgba(96, 165, 250, 0.28)", borderRadius: 6, padding: 12 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#334155", marginBottom: 6 }}>
+                <div style={{ background: "#0e1525", border: "1px solid rgba(248, 113, 113, 0.35)", borderRadius: 8, padding: 12 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#f87171", marginBottom: 6 }}>
                     What The Agent Said:
                   </div>
-                  <div style={{ fontSize: 12.5, color: "#000000", lineHeight: 1.5, fontStyle: "italic" }}>
+                  <div style={{ fontSize: 12.5, color: "#e2e8f0", lineHeight: 1.5, fontStyle: "italic" }}>
                     "{m.what_agent_said}"
                   </div>
                 </div>
 
                 {/* Right: Ideal Script Rewrite */}
-                <div style={{ background: "#e0f2fe", border: "1px solid #ffffff", borderRadius: 6, padding: 12 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#000000", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                <div style={{ background: "rgba(52, 211, 153, 0.08)", border: "1px solid rgba(52, 211, 153, 0.35)", borderRadius: 8, padding: 12 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#34d399", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
                     <Sparkles size={13} /> Ideal SOP Script Rewrite:
                   </div>
-                  <div style={{ fontSize: 12.5, color: "#000000", lineHeight: 1.5, fontWeight: 500 }}>
+                  <div style={{ fontSize: 12.5, color: "#f1f5f9", lineHeight: 1.5, fontWeight: 500 }}>
                     "{m.ideal_rewrite}"
                   </div>
                 </div>
               </div>
 
               {/* Coaching Rationale */}
-              <div style={{ marginTop: 10, fontSize: 11.5, color: "#0369a1" }}>
-                <strong>Coaching Rationale:</strong> {m.coaching_rationale}
+              <div style={{ marginTop: 10, fontSize: 11.5, color: "#22d3ee" }}>
+                <strong>Coaching Rationale:</strong> <span style={{ color: "#cbd5e1" }}>{m.coaching_rationale}</span>
               </div>
             </div>
           ))}
         </div>
 
         {/* 1-Click Micro-Coaching Dispatch Loop */}
-        <div style={{ borderTop: "1px solid rgba(96, 165, 250, 0.28)", paddingTop: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ borderTop: "1px solid #243252", paddingTop: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 12, color: "#334155" }}>Deliver Micro-Coaching Digest via:</span>
+            <span style={{ fontSize: 12, color: "#94a3b8" }}>Deliver Micro-Coaching Digest via:</span>
             <select
               value={dispatchChannel}
               onChange={(e) => setDispatchChannel(e.target.value)}
               style={{
-                background: "#f0f9ff",
-                border: "1px solid rgba(96, 165, 250, 0.28)",
-                borderRadius: 6,
-                color: "#000000",
+                background: "#151f36",
+                border: "1px solid #243252",
+                borderRadius: 8,
+                color: "#ffffff",
                 fontSize: 12,
-                padding: "6px 10px",
+                padding: "7px 10px",
                 cursor: "pointer",
               }}
             >
@@ -260,12 +262,13 @@ export default function AgentCoachingModal({ call, onClose }) {
             <button
               onClick={onClose}
               style={{
-                background: "#f0f9ff",
-                border: "1px solid rgba(96, 165, 250, 0.28)",
-                color: "#000000",
-                borderRadius: 6,
+                background: "#151f36",
+                border: "1px solid #243252",
+                color: "#e2e8f0",
+                borderRadius: 8,
                 padding: "8px 14px",
                 fontSize: 12,
+                fontWeight: 600,
                 cursor: "pointer",
               }}
             >
@@ -276,10 +279,10 @@ export default function AgentCoachingModal({ call, onClose }) {
               onClick={handleDispatchDigest}
               disabled={dispatching}
               style={{
-                background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
+                background: "#6366f1",
                 color: "#FFFFFF",
                 border: "none",
-                borderRadius: 6,
+                borderRadius: 8,
                 padding: "8px 16px",
                 fontSize: 12,
                 fontWeight: 600,
