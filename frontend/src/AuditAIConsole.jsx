@@ -4044,7 +4044,7 @@ function AgentMapping({ agents, setAgents, calls, loading }) {
             <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'DM Sans', sans-serif" }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                  {["AGENT NAME", "EMPLOYEE CODE", "PROCESS", "PERFORMANCE STATUS", "AVG SCORE", "ACTIONS"].map((h) => (
+                  {["AGENT NAME", "EMPLOYEE CODE", "PROCESS", "QUARTILE", "AVG SCORE", "ACTIONS"].map((h) => (
                     <th key={h} style={{ textAlign: "left", padding: "11px 14px", color: C.faint, fontSize: 11, fontWeight: 600, letterSpacing: 0.5 }}>{h}</th>
                   ))}
                 </tr>
@@ -4054,23 +4054,23 @@ function AgentMapping({ agents, setAgents, calls, loading }) {
                   const aCalls = calls.filter((c) => (c.agent || c.agent_id || "").toLowerCase() === (a.code || a.name || "").toLowerCase());
                   const aScored = aCalls.filter((c) => typeof c.score === "number");
                   const avgScore = aScored.length ? Math.round(aScored.reduce((sum, c) => sum + Number(c.score), 0) / aScored.length) : null;
-                  const derivedStatus = a.status === "Inactive"
+                  const derivedQuartile = a.status === "Inactive"
                     ? "Inactive"
                     : avgScore !== null
-                      ? (avgScore >= 80 ? "Top Performer" : avgScore >= 60 ? "Needs Coaching" : "At Risk")
-                      : (a.status === "Active" ? "On Track" : a.status || "On Track");
-                  const statusColor = (derivedStatus === "Top Performer" || derivedStatus === "On Track")
+                      ? (avgScore >= 80 ? "TQ" : avgScore >= 60 ? "MQ" : "BQ")
+                      : (["TQ", "MQ", "BQ"].includes(a.status) ? a.status : "MQ");
+                  const statusColor = derivedQuartile === "TQ"
                     ? C.green
-                    : derivedStatus === "Needs Coaching"
+                    : derivedQuartile === "MQ"
                       ? C.amber
-                      : derivedStatus === "At Risk"
+                      : derivedQuartile === "BQ"
                         ? C.red
                         : C.faint;
-                  const statusBg = (derivedStatus === "Top Performer" || derivedStatus === "On Track")
+                  const statusBg = derivedQuartile === "TQ"
                     ? C.greenSoft
-                    : derivedStatus === "Needs Coaching"
+                    : derivedQuartile === "MQ"
                       ? C.amberSoft
-                      : derivedStatus === "At Risk"
+                      : derivedQuartile === "BQ"
                         ? C.redSoft
                         : C.panel2;
 
@@ -4094,23 +4094,23 @@ function AgentMapping({ agents, setAgents, calls, loading }) {
                       </td>
                       <td style={{ padding: "11px 14px" }}>
                         <select
-                          value={derivedStatus}
+                          value={derivedQuartile}
                           onChange={(e) => updateAgentField(a.id, { status: e.target.value })}
                           style={{
                             background: statusBg,
                             color: statusColor,
-                            border: `1px solid ${statusColor}`,
-                            borderRadius: 12,
-                            padding: "4px 10px",
+                            border: `1px solid ${statusColor}66`,
+                            borderRadius: 999,
+                            padding: "4px 12px",
                             fontSize: 12,
                             fontWeight: 700,
+                            fontFamily: "'JetBrains Mono', monospace",
                             cursor: "pointer",
                           }}
                         >
-                          <option value="Top Performer">Top Performer</option>
-                          <option value="On Track">On Track</option>
-                          <option value="Needs Coaching">Needs Coaching</option>
-                          <option value="At Risk">At Risk (PIP)</option>
+                          <option value="TQ">TQ</option>
+                          <option value="MQ">MQ</option>
+                          <option value="BQ">BQ</option>
                           <option value="Inactive">Inactive</option>
                         </select>
                       </td>
