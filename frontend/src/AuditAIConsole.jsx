@@ -6304,6 +6304,38 @@ function UnifiedCallScoresModule({ calls, parameters, loading, selectedId, setSe
 /* ---------------------------------------------------------------- */
 /*  Main Production Console Shell Component                         */
 /* ---------------------------------------------------------------- */
+class ViewErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: "" };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMessage: error?.message || "Unexpected module error" };
+  }
+  componentDidCatch(error, info) {
+    console.error("Qalyzer View Error:", error, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ background: "#0e1525", border: "1px solid rgba(248, 113, 113, 0.45)", borderRadius: 12, padding: 24, color: "#f1f5f9" }}>
+          <div style={{ color: "#f87171", fontSize: 12, fontWeight: 700, marginBottom: 6 }}>MODULE RECOVERY</div>
+          <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Unable to render this view cleanly</div>
+          <div style={{ color: "#94a3b8", fontSize: 13, marginBottom: 14 }}>{this.state.errorMessage}</div>
+          <button
+            type="button"
+            onClick={() => { this.setState({ hasError: false, errorMessage: "" }); if (this.props.onReset) this.props.onReset(); }}
+            style={{ background: "#6366f1", color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}
+          >
+            Return to Dashboard
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function AuditAIConsole() {
   const [currentUser, setCurrentUser] = useState(() => authApi.getCurrentUser() || null);
   const [showAuthGate, setShowAuthGate] = useState(false);
@@ -6945,8 +6977,9 @@ export default function AuditAIConsole() {
                 </div>
               </header>
 
-              {/* Active View (Launch Scope: 5 core tabs + optional Critical Alerts) */}
-              <div key={tab} className="qalyzer-view-enter">
+              {/* Active View */}
+              <ViewErrorBoundary key={tab} onReset={() => setTab("dashboard")}>
+              <div className="qalyzer-view-enter">
                 {tab === "dashboard" && (
                   <AuditDashboard
                     calls={calls}
@@ -7007,6 +7040,7 @@ export default function AuditAIConsole() {
                   />
                 )}
               </div>
+              </ViewErrorBoundary>
             </div>
           </div>
         </div>

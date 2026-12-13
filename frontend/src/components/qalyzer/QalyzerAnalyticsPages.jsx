@@ -14,7 +14,7 @@ import {
   ReferenceLine,
   Cell,
 } from "recharts";
-import { Q, QCard, QKpi, QBadge, QSectionHeader, QCsvButton, parseDurSec } from "./QalyzerTheme";
+import { Q, QCard, QKpi, QBadge, QSectionHeader, QCsvButton, parseDurSec, qAxisTick, qTooltipStyle } from "./QalyzerTheme";
 import { qalyzerApi } from "../../lib/api";
 
 /* ====================================================================
