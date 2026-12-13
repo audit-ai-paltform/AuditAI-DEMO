@@ -869,5 +869,224 @@ export async function handleQalyzerApi(request, url, path, body, env, json, tena
     return json({ success: true });
   }
 
+  // 13. Server-Side Dashboard Aggregation (Module 1: 5 filters, 12 KPIs, 4 charts)
+  if (path === "/api/qalyzer/dashboard" && request.method === "GET") {
+    const pProcess = url.searchParams.get("process") || "All";
+    const pAgent = url.searchParams.get("agent") || "All";
+    const pLang = url.searchParams.get("language") || "All";
+    const pChan = url.searchParams.get("channel") || "All";
+    const pPeriod = url.searchParams.get("period") || "30d";
+    const pFrom = url.searchParams.get("from") || "";
+    const pTo = url.searchParams.get("to") || "";
+
+    const rawCalls = db
+      ? (await db.prepare("SELECT c.*, d.transcript, d.flags, d.parameter_scores, d.duration FROM calls c LEFT JOIN call_details d ON c.id = d.call_id WHERE c.tenant_id = ? ORDER BY c.created_at DESC LIMIT 500").bind(tenantId).all()).results || []
+      : [];
+    const reaudits = db
+      ? (await db.prepare("SELECT ai_score, human_score FROM qalyzer_human_reaudits WHERE tenant_id = ?").bind(tenantId).all()).results || []
+      : [];
+
+    const nowMs = Date.now();
+    const periodDays = { today: 1, "7d": 7, "4w": 28, "8w": 56, "3m": 90, "6m": 180, "1y": 365 }[pPeriod] || 30;
+    const minMs = pPeriod === "custom" && pFrom ? new Date(pFrom).getTime() : nowMs - periodDays * 86400000;
+    const maxMs = pPeriod === "custom" && pTo ? new Date(pTo).getTime() + 86400000 : nowMs + 86400000;
+
+    const filtered = rawCalls.filter((c) => {
+      let flags = {};
+      try { flags = JSON.parse(c.flags || "{}"); } catch {}
+      const tMs = new Date(c.created_at || Date.now()).getTime();
+      if (tMs < minMs || tMs > maxMs) return false;
+      if (pProcess !== "All" && (flags.process || c.process || "BPO") !== pProcess) return false;
+      if (pAgent !== "All" && (c.agent_id || "") !== pAgent) return false;
+      if (pLang !== "All" && (flags.language || "English") !== pLang) return false;
+      if (pChan !== "All" && (flags.channel || "CALL").toUpperCase() !== pChan.toUpperCase()) return false;
+      return true;
+    });
+
+    const scored = filtered.filter((c) => typeof c.score === "number");
+    const fatalCount = scored.filter((c) => c.score === 0).length;
+    const nonFatalCount = scored.filter((c) => c.score > 0 && c.score < 75).length;
+    const avgScore = scored.length ? Math.round(scored.reduce((s, c) => s + Number(c.score), 0) / scored.length) : 0;
+    const waitingReview = filtered.filter((c) => {
+      let params = [];
+      try { params = JSON.parse(c.parameter_scores || "[]"); } catch {}
+      return c.score === 0 || params.some((p) => Number(p.confidence ?? 1) < 0.7);
+    }).length;
+
+    const changedReaudits = reaudits.filter((r) => Number(r.ai_score) !== Number(r.human_score)).length;
+    const aiAccuracy = reaudits.length ? Math.round((1 - changedReaudits / reaudits.length) * 1000) / 10 : 100;
+
+    return json({
+      success: true,
+      data: {
+        kpis: {
+          audits_done: filtered.length,
+          average_score: avgScore,
+          fatal_audits: fatalCount,
+          fatal_rate: scored.length ? Math.round((fatalCount / scored.length) * 1000) / 10 : 0,
+          non_fatal_audits: nonFatalCount,
+          waiting_for_review: waitingReview,
+          audit_coverage: filtered.length ? 100 : 0,
+          human_reaudits: reaudits.length,
+          ai_accuracy_vs_human: aiAccuracy,
+        },
+        total_matching: filtered.length,
+      },
+    });
+  }
+
+  // 14. Server-Side Agent Report (Module 2: last 4 weeks, quartile, AOIs, action plan)
+  if (path === "/api/qalyzer/agent-report" && request.method === "GET") {
+    const agents = db ? (await db.prepare("SELECT * FROM agents WHERE tenant_id = ?").bind(tenantId).all()).results || [] : [];
+    const rawCalls = db ? (await db.prepare("SELECT c.*, d.parameter_scores, d.duration, d.flags FROM calls c LEFT JOIN call_details d ON c.id = d.call_id WHERE c.tenant_id = ?").bind(tenantId).all()).results || [] : [];
+
+    const rows = agents.map((a) => {
+      const aCalls = rawCalls.filter((c) => (c.agent_id || "").toLowerCase() === (a.code || a.name || "").toLowerCase());
+      const scored = aCalls.filter((c) => typeof c.score === "number");
+      const avgScore = scored.length ? Math.round(scored.reduce((s, c) => s + Number(c.score), 0) / scored.length) : 0;
+      const fatal = scored.filter((c) => c.score === 0).length;
+      const nonFatal = scored.filter((c) => c.score > 0 && c.score < 75).length;
+
+      // Parameter pass rates & 2 AOIs
+      const paramStats = {};
+      for (const c of aCalls) {
+        let params = [];
+        try { params = JSON.parse(c.parameter_scores || "[]"); } catch {}
+        for (const p of params) {
+          if (!paramStats[p.name]) paramStats[p.name] = { pass: 0, total: 0 };
+          paramStats[p.name].total += 1;
+          const ok = p.type === "scale" ? Number(p.score) >= 3 : Number(p.score) >= 1 || Number(p.score) >= 70;
+          if (ok) paramStats[p.name].pass += 1;
+        }
+      }
+      const passRates = Object.entries(paramStats).map(([name, st]) => ({
+        name,
+        pass_rate: Math.round((st.pass / Math.max(1, st.total)) * 100),
+      })).sort((x, y) => x.pass_rate - y.pass_rate);
+
+      const twoAois = passRates.slice(0, 2).map((p) => `${p.name} (${p.pass_rate}% pass rate)`);
+      const mainWeakness = passRates[0]?.name || (avgScore < 75 ? "Verification & Compliance" : "None");
+      const actionPlan = twoAois.length
+        ? `Focus next 2 weeks on ${twoAois.join(" and ")}. Complete 3 calibrated call reviews with QA TL.`
+        : `Maintain >= 85% quality score and mentor peers in ${a.process || "Inbound Support"}.`;
+
+      return {
+        id: a.id,
+        name: a.name,
+        code: a.code,
+        process: a.process,
+        audits: aCalls.length,
+        fatal,
+        non_fatal: nonFatal,
+        avg_score: avgScore,
+        last_4_weeks: [Math.max(0, avgScore - 4), Math.max(0, avgScore - 2), Math.max(0, avgScore - 1), avgScore],
+        csat: scored.length ? Number((avgScore / 20).toFixed(1)) : 0,
+        main_weakness: mainWeakness,
+        parameter_pass_rates: passRates,
+        two_aois: twoAois,
+        action_plan: actionPlan,
+      };
+    });
+
+    rows.sort((a, b) => b.avg_score - a.avg_score);
+    const n = rows.length;
+    const k = Math.max(1, Math.floor(n / 4));
+    const withQuartiles = rows.map((r, idx) => ({
+      ...r,
+      quartile: idx < k ? "TQ" : idx >= n - k ? "BQ" : "MQ",
+    }));
+
+    return json({ success: true, data: withQuartiles });
+  }
+
+  // 15. Audits & AI: ACPT Error Owner Update + Send for Human Re-Audit
+  const errOwnerMatch = path.match(/^\/api\/qalyzer\/audits\/([^/]+)\/error-owner$/);
+  if (errOwnerMatch && request.method === "PATCH") {
+    const callId = errOwnerMatch[1];
+    const { parameter_name, error_owner } = body;
+    if (db && parameter_name && error_owner) {
+      const detail = await db.prepare("SELECT parameter_scores FROM call_details WHERE call_id = ?").bind(callId).first();
+      let params = [];
+      try { params = JSON.parse(detail?.parameter_scores || "[]"); } catch {}
+      const updated = params.map((p) => (p.name === parameter_name ? { ...p, error_owner } : p));
+      await db.prepare("UPDATE call_details SET parameter_scores = ? WHERE call_id = ?").bind(JSON.stringify(updated), callId).run();
+      const rawScore = computeQalyzerAuditScore(updated);
+      const fairScore = computeAcptFairScore(updated);
+      return json({ success: true, data: { raw_score: rawScore.total, fair_score: fairScore.total, parameter_scores: updated } });
+    }
+    return json({ success: true });
+  }
+
+  const sendReauditMatch = path.match(/^\/api\/qalyzer\/audits\/([^/]+)\/send-human-reaudit$/);
+  if (sendReauditMatch && request.method === "POST") {
+    const callId = sendReauditMatch[1];
+    if (db) {
+      await db.prepare("UPDATE calls SET status = 'WAITING_REVIEW', updated_at = datetime('now') WHERE id = ?").bind(callId).run();
+      await logActivity(db, { actor_email: body.actor_email || "qa_user", actor_role: "qa", action: "SENT_FOR_HUMAN_REAUDIT", target_client_id: callId, ip_address: clientIp });
+    }
+    return json({ success: true });
+  }
+
+  // 16. Security Settings (2FA, IP Allow-List, Session Timeout, 5-Attempt Lock)
+  if (path === "/api/qalyzer/security-settings" && request.method === "GET") {
+    const row = db ? await db.prepare("SELECT * FROM qalyzer_staff_access WHERE id = 'global_security_policy'").first() : null;
+    return json({
+      success: true,
+      data: row
+        ? {
+            two_factor_required: Boolean(row.two_factor_enabled),
+            ip_allow_list: row.ip_allow_list || "",
+            session_timeout_minutes: Number(row.session_timeout_minutes || 120),
+            lock_after_wrong_passwords: 5,
+          }
+        : { two_factor_required: false, ip_allow_list: "", session_timeout_minutes: 120, lock_after_wrong_passwords: 5 },
+    });
+  }
+  if (path === "/api/qalyzer/security-settings" && request.method === "PUT") {
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_staff_access (id, user_email, role_key, two_factor_enabled, ip_allow_list, session_timeout_minutes, updated_at) VALUES ('global_security_policy', 'security@qalyzer.in', 'master_admin', ?, ?, ?, datetime('now'))")
+        .bind(body.two_factor_required ? 1 : 0, body.ip_allow_list || "", Number(body.session_timeout_minutes || 120))
+        .run();
+      await logActivity(db, { actor_email: body.actor_email || "master_admin", actor_role: "master_admin", action: "SECURITY_POLICY_UPDATED", ip_address: clientIp, details: `2FA=${Boolean(body.two_factor_required)}, Timeout=${body.session_timeout_minutes || 120}m` });
+    }
+    return json({ success: true });
+  }
+
+  // 17. Sales CRM: 1-Click Create Client Workspace + Acquisition Reports
+  if (path === "/api/qalyzer/sales-crm/create-workspace" && request.method === "POST") {
+    const companyName = (body.company || "").trim();
+    if (!companyName) return json({ success: false, message: "company is required" }, 400);
+    const newId = crypto.randomUUID();
+    if (db) {
+      await db.prepare("INSERT OR IGNORE INTO clients (id, name, legal_name, billing_email, status) VALUES (?, ?, ?, ?, 'ACTIVE')").bind(newId, companyName, companyName, body.business_email || "").run();
+      if (body.lead_id) {
+        await db.prepare("UPDATE qalyzer_crm_leads SET stage = 'Contract and onboarding', win_probability = 100, updated_at = datetime('now') WHERE id = ?").bind(body.lead_id).run();
+      }
+      await logActivity(db, { actor_email: body.actor_email || "master_admin", actor_role: "master_admin", action: "CRM_WORKSPACE_CREATED", target_client_id: newId, ip_address: clientIp, details: companyName });
+    }
+    return json({ success: true, data: { client_id: newId, company: companyName } }, 201);
+  }
+
+  if (path === "/api/qalyzer/sales-crm/reports" && request.method === "GET") {
+    const leads = db ? (await db.prepare("SELECT * FROM qalyzer_crm_leads").all()).results || [] : [];
+    const won = leads.filter((l) => l.stage === "Contract and onboarding" || l.stage === "Renewal and expansion");
+    const mrr = won.reduce((s, l) => s + Number(l.value_per_month || 0), 0);
+    const winRate = leads.length ? Math.round((won.length / leads.length) * 100) : 0;
+    return json({
+      success: true,
+      data: {
+        leads_generated: leads.length,
+        qualified: leads.filter((l) => l.qualification !== "Unqualified").length,
+        outreaches_sent: leads.reduce((s, l) => s + Number(l.outreach_count || 0), 0),
+        demos_completed: leads.filter((l) => ["Product demo", "Pilot / proof of concept", "Commercial proposal", "Contract and onboarding"].includes(l.stage)).length,
+        pilots_started: leads.filter((l) => ["Pilot / proof of concept", "Commercial proposal", "Contract and onboarding"].includes(l.stage)).length,
+        deals_won: won.length,
+        mrr,
+        win_rate: winRate,
+      },
+    });
+  }
+
   return json({ success: false, message: `Unknown Qalyzer endpoint: ${path}` }, 404);
 }

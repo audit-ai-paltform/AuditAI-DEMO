@@ -411,4 +411,12 @@ export const qalyzerApi = {
   saveCrmLead: (body) => post("/qalyzer/sales-crm/leads", body),
   getCrmAutomations: () => get("/qalyzer/sales-crm/automations"),
   saveCrmAutomation: (body) => put("/qalyzer/sales-crm/automations", body),
+  getDashboard: (params) => get("/qalyzer/dashboard", params),
+  getAgentReport: () => get("/qalyzer/agent-report"),
+  updateErrorOwner: (callId, parameter_name, error_owner) => patch(`/qalyzer/audits/${callId}/error-owner`, { parameter_name, error_owner }),
+  sendToHumanReaudit: (callId, actor_email) => post(`/qalyzer/audits/${callId}/send-human-reaudit`, { actor_email }),
+  getSecuritySettings: () => get("/qalyzer/security-settings"),
+  saveSecuritySettings: (body) => put("/qalyzer/security-settings", body),
+  createCrmWorkspace: (body) => post("/qalyzer/sales-crm/create-workspace", body),
+  getCrmReports: () => get("/qalyzer/sales-crm/reports"),
 };

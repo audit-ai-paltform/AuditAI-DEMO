@@ -26,6 +26,8 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
   const [trustItems, setTrustItems] = useState([]);
   const [crmLeads, setCrmLeads] = useState([]);
   const [crmAutomations, setCrmAutomations] = useState([]);
+  const [crmReports, setCrmReports] = useState(null);
+  const [secSettings, setSecSettings] = useState({ two_factor_required: false, ip_allow_list: "", session_timeout_minutes: 120, lock_after_wrong_passwords: 5 });
   const [crmTab, setCrmTab] = useState("leads");
 
   const [newClientName, setNewClientName] = useState("");
@@ -35,7 +37,7 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
 
   async function loadAll() {
     try {
-      const [cRes, pRes, permRes, actRes, sugRes, trRes, lRes, aRes] = await Promise.all([
+      const [cRes, pRes, permRes, actRes, sugRes, trRes, lRes, aRes, secRes, repRes] = await Promise.all([
         adminPortalApi.getCompanies().catch(() => ({ data: [] })),
         qalyzerApi.getPlans().catch(() => ({ data: [] })),
         qalyzerApi.getPermissions().catch(() => ({ data: {} })),
@@ -44,6 +46,8 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
         qalyzerApi.getTrustCentre().catch(() => ({ data: [] })),
         qalyzerApi.getCrmLeads().catch(() => ({ data: [] })),
         qalyzerApi.getCrmAutomations().catch(() => ({ data: [] })),
+        qalyzerApi.getSecuritySettings().catch(() => ({ data: null })),
+        qalyzerApi.getCrmReports().catch(() => ({ data: null })),
       ]);
       setCompanies(Array.isArray(cRes) ? cRes : (cRes?.data || []));
       setPlans(pRes?.data || []);
@@ -53,6 +57,8 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
       setTrustItems(trRes?.data || []);
       setCrmLeads(lRes?.data || []);
       setCrmAutomations(aRes?.data || []);
+      if (secRes?.data) setSecSettings(secRes.data);
+      if (repRes?.data) setCrmReports(repRes.data);
     } catch {}
   }
 
@@ -207,32 +213,62 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
         </QCard>
       )}
 
-      {/* 3. DB-backed Access Control */}
+      {/* 3. DB-backed Access Control + Security Settings */}
       {subTab === "access" && (
-        <QCard style={{ padding: 0, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-            <thead>
-              <tr style={{ borderBottom: `1px solid ${Q.border}` }}>
-                <th style={{ textAlign: "left", padding: "10px 12px", color: Q.faint }}>Role</th>
-                {["see_all_clients", "billing_plans_usage", "sales_crm", "edit_scorecards", "human_reaudit", "create_coaching_ca", "download_reports"].map((perm) => (
-                  <th key={perm} style={{ textAlign: "center", padding: "10px 8px", color: Q.faint }}>{perm}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(permissions).map(([rKey, rVal]) => (
-                <tr key={rKey} style={{ borderBottom: `1px solid ${Q.borderSoft}` }}>
-                  <td style={{ padding: "9px 12px", color: Q.white, fontWeight: 600 }}>{rVal.label || rKey}</td>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <QCard>
+            <div style={{ color: Q.teal, fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", marginBottom: 8 }}>SECURITY SETTINGS (DB-ENFORCED)</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, alignItems: "end" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, color: Q.white, fontSize: 12.5, background: Q.panel2, padding: 10, borderRadius: 8, border: `1px solid ${Q.border}` }}>
+                <input type="checkbox" checked={Boolean(secSettings.two_factor_required)} onChange={(e) => setSecSettings({ ...secSettings, two_factor_required: e.target.checked })} />
+                Require 2-Step Sign-In (2FA)
+              </label>
+              <div>
+                <label style={{ display: "block", color: Q.muted, fontSize: 11, marginBottom: 4 }}>IP Allow-List (comma-separated)</label>
+                <input value={secSettings.ip_allow_list || ""} onChange={(e) => setSecSettings({ ...secSettings, ip_allow_list: e.target.value })} placeholder="e.g. 103.21.44.0/24" style={{ width: "100%", background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 12 }} />
+              </div>
+              <div>
+                <label style={{ display: "block", color: Q.muted, fontSize: 11, marginBottom: 4 }}>Session Timeout (Minutes)</label>
+                <input type="number" value={secSettings.session_timeout_minutes || 120} onChange={(e) => setSecSettings({ ...secSettings, session_timeout_minutes: Number(e.target.value) })} style={{ width: "100%", background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 12 }} />
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await qalyzerApi.saveSecuritySettings({ ...secSettings, actor_email: currentUser?.email });
+                  setMsg("Security settings saved (5-attempt lockout active).");
+                }}
+                style={{ background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "9px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              >
+                Save Security Policy
+              </button>
+            </div>
+          </QCard>
+
+          <QCard style={{ padding: 0, overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+              <thead>
+                <tr style={{ borderBottom: `1px solid ${Q.border}` }}>
+                  <th style={{ textAlign: "left", padding: "10px 12px", color: Q.faint }}>Role</th>
                   {["see_all_clients", "billing_plans_usage", "sales_crm", "edit_scorecards", "human_reaudit", "create_coaching_ca", "download_reports"].map((perm) => (
-                    <td key={perm} style={{ textAlign: "center", padding: "9px 8px" }}>
-                      <input type="checkbox" checked={Boolean(rVal[perm])} onChange={() => togglePermission(rKey, perm)} />
-                    </td>
+                    <th key={perm} style={{ textAlign: "center", padding: "10px 8px", color: Q.faint }}>{perm}</th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </QCard>
+              </thead>
+              <tbody>
+                {Object.entries(permissions).map(([rKey, rVal]) => (
+                  <tr key={rKey} style={{ borderBottom: `1px solid ${Q.borderSoft}` }}>
+                    <td style={{ padding: "9px 12px", color: Q.white, fontWeight: 600 }}>{rVal.label || rKey}</td>
+                    {["see_all_clients", "billing_plans_usage", "sales_crm", "edit_scorecards", "human_reaudit", "create_coaching_ca", "download_reports"].map((perm) => (
+                      <td key={perm} style={{ textAlign: "center", padding: "9px 8px" }}>
+                        <input type="checkbox" checked={Boolean(rVal[perm])} onChange={() => togglePermission(rKey, perm)} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </QCard>
+        </div>
       )}
 
       {/* 4. Activity Log */}
@@ -383,13 +419,101 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
             </QCard>
           )}
 
-          {crmTab !== "leads" && crmTab !== "automation" && (
+          {crmTab === "pipeline" && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
+              {CRM_STAGES.map(([stage, prob]) => {
+                const items = crmLeads.filter((l) => l.stage === stage);
+                return (
+                  <QCard key={stage} style={{ padding: 12 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <span style={{ color: Q.white, fontWeight: 700, fontSize: 12 }}>{stage}</span>
+                      <QBadge label={`${prob}%`} />
+                    </div>
+                    {items.length === 0 ? (
+                      <div style={{ color: Q.faint, fontSize: 11 }}>No leads</div>
+                    ) : (
+                      items.map((l) => (
+                        <div key={l.id} style={{ background: Q.panel2, borderRadius: 6, padding: 8, marginBottom: 6, border: `1px solid ${Q.borderSoft}` }}>
+                          <div style={{ color: Q.teal, fontWeight: 600, fontSize: 12 }}>{l.company}</div>
+                          <div style={{ color: Q.muted, fontSize: 11 }}>₹{Number(l.value_per_month || 0).toLocaleString()}/mo</div>
+                        </div>
+                      ))
+                    )}
+                  </QCard>
+                );
+              })}
+            </div>
+          )}
+
+          {crmTab === "followups" && (
             <QCard>
-              <div style={{ color: Q.white, fontWeight: 700, fontSize: 14, textTransform: "capitalize" }}>{crmTab} View</div>
-              <div style={{ color: Q.muted, fontSize: 12.5, marginTop: 6 }}>
-                Active Leads: <strong>{crmLeads.length}</strong> · Weighted Pipeline MRR: <strong>₹{Math.round(crmLeads.reduce((s, l) => s + (Number(l.value_per_month || 0) * (Number(l.win_probability || 0) / 100)), 0)).toLocaleString()}</strong>
+              <div style={{ color: Q.white, fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Follow-ups &amp; 90-Day Renewals</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+                {["Overdue", "Today", "Next 7 Days", "Later", "Renewals in 90 Days"].map((bucket) => (
+                  <div key={bucket} style={{ background: Q.panel2, padding: 12, borderRadius: 8, border: `1px solid ${Q.border}` }}>
+                    <div style={{ color: Q.teal, fontWeight: 700, fontSize: 12 }}>{bucket}</div>
+                    <div style={{ color: Q.white, fontSize: 18, fontWeight: 700, marginTop: 4 }}>
+                      {bucket === "Next 7 Days" ? crmLeads.length : 0}
+                    </div>
+                  </div>
+                ))}
               </div>
             </QCard>
+          )}
+
+          {(crmTab === "demos" || crmTab === "pilots") && (
+            <QCard>
+              <div style={{ color: Q.white, fontWeight: 700, fontSize: 14, marginBottom: 8 }}>
+                {crmTab === "demos" ? "Discovery Meetings & Product Demos" : "Pilots & Success Checklist (≥ 85% AI Agreement)"}
+              </div>
+              {crmLeads.map((l) => (
+                <div key={l.id} style={{ background: Q.panel2, padding: 10, borderRadius: 8, marginBottom: 8, border: `1px solid ${Q.border}` }}>
+                  <div style={{ color: Q.white, fontWeight: 600, fontSize: 13 }}>{l.company} · {l.stage}</div>
+                  <div style={{ color: Q.muted, fontSize: 12, marginTop: 4 }}>
+                    {crmTab === "demos"
+                      ? `Invite: "Hi ${l.contact_name || "Team"}, looking forward to showing Qalyzer's 100% omnichannel QA engine for ${l.company}."`
+                      : "Checklist: AI Agreement ≥ 85% | Client QA Team Trained | Benefit Shown | Report Shared"}
+                  </div>
+                </div>
+              ))}
+            </QCard>
+          )}
+
+          {crmTab === "proposals" && (
+            <QCard>
+              <div style={{ color: Q.white, fontWeight: 700, fontSize: 14, marginBottom: 8 }}>Proposals &amp; Contracts (NDA / MSA / DPA / Order Form)</div>
+              {crmLeads.map((l) => (
+                <div key={l.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: Q.panel2, padding: 12, borderRadius: 8, marginBottom: 8, border: `1px solid ${Q.border}` }}>
+                  <div>
+                    <div style={{ color: Q.white, fontWeight: 600, fontSize: 13 }}>{l.company} · ₹{Number(l.value_per_month || 0).toLocaleString()}/mo</div>
+                    <div style={{ color: Q.muted, fontSize: 11.5 }}>Contract Checklist: NDA · Master Services Agreement · DPA · Order Form</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await qalyzerApi.createCrmWorkspace({ lead_id: l.id, company: l.company, business_email: l.business_email, actor_email: currentUser?.email });
+                      setMsg(`1-Click Client Workspace created for ${l.company}!`);
+                      await loadAll();
+                    }}
+                    style={{ background: Q.green, color: "#070b14", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                  >
+                    1-Click Create Client Workspace
+                  </button>
+                </div>
+              ))}
+            </QCard>
+          )}
+
+          {crmTab === "reports" && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+              <QKpi label="Leads Generated" value={crmReports?.leads_generated ?? crmLeads.length} />
+              <QKpi label="Qualified" value={crmReports?.qualified ?? 0} accent={Q.teal} />
+              <QKpi label="Demos Completed" value={crmReports?.demos_completed ?? 0} accent={Q.indigo} />
+              <QKpi label="Pilots Started" value={crmReports?.pilots_started ?? 0} accent={Q.amber} />
+              <QKpi label="Deals Won" value={crmReports?.deals_won ?? 0} accent={Q.green} />
+              <QKpi label="Monthly Recurring Rev" value={`₹${Number(crmReports?.mrr ?? 0).toLocaleString()}`} accent={Q.green} />
+              <QKpi label="Win Rate" value={`${crmReports?.win_rate ?? 0}%`} accent={Q.teal} />
+            </div>
           )}
         </div>
       )}

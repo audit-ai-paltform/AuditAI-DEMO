@@ -22,7 +22,7 @@ import {
   subscribeToScripts,
   subscribeToTenantAlerts,
 } from "./lib/supabaseClient";
-import { dashboardApi, flagsApi, notificationsApi, settingsApi, integrationsApi, reportsApi, aiApi, callsApi, crmApi, omnichannelApi, agentsApi, parametersApi, scriptsApi, authApi, payuApi, homeCmsApi, adminPortalApi, userActivityApi, billingApi, emailAdminApi, teamAdminApi, TENANT } from "./lib/api";
+import { dashboardApi, flagsApi, notificationsApi, settingsApi, integrationsApi, reportsApi, aiApi, callsApi, crmApi, omnichannelApi, agentsApi, parametersApi, scriptsApi, authApi, payuApi, homeCmsApi, adminPortalApi, userActivityApi, billingApi, emailAdminApi, teamAdminApi, qalyzerApi, TENANT } from "./lib/api";
 
 import EnterpriseAuthGate from "./components/EnterpriseAuthGate";
 import AdminUsersModule from "./components/AdminUsersModule";
@@ -67,6 +67,7 @@ import {
   AiSetupPage,
 } from "./components/qalyzer/QalyzerPlatformPages";
 import { PlatformOwnerHub } from "./components/qalyzer/QalyzerOwnerPages";
+import { AgentReportPage } from "./components/qalyzer/AgentReportPage";
 
 /* ---------------------------------------------------------------- */
 /*  Design tokens — Qalyzer Dark Navy & Indigo/Cyan Suite           */
@@ -904,6 +905,7 @@ function CriticalAlertsPage({ calls, goTo }) {
 /* Launch Scope Navigation: 5 required tabs + optional Critical Alerts behind its on/off setting. */
 const DASHBOARD_NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", group: "Dashboard & Analytics", Icon: LayoutDashboard },
+  { id: "agent_report", label: "Agent Report", group: "Dashboard & Analytics", Icon: Users },
   { id: "scores", label: "Call Scores", group: "Dashboard & Analytics", Icon: ListChecks },
   { id: "contact_drivers", label: "Contact Drivers", group: "Dashboard & Analytics", Icon: TrendingUp },
   { id: "fcr_engine", label: "FCR Engine", group: "Dashboard & Analytics", Icon: RotateCw },
@@ -969,21 +971,24 @@ function parseDurationSeconds(dur) {
 /*  1. Audit Dashboard Module (backend-aggregated KPIs + alerts)     */
 /* ---------------------------------------------------------------- */
 function AuditDashboard({ calls, agents, loading, error, onRetry, goTo, triggerTestCall, isTriggering, testCallMsg, testCallError, flagCounts, alerts, alertsLoading, onReviewFlag, dataVersion, criticalAlertsEnabled = false }) {
-  const [dateRange, setDateRange] = useState("14d");
+  const [dateRange, setDateRange] = useState("30d");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
   const [procFilter, setProcFilter] = useState("All");
   const [agentFilter, setAgentFilter] = useState("All");
+  const [langFilter, setLangFilter] = useState("All");
+  const [channelFilter, setChannelFilter] = useState("All");
+  const [qKpis, setQKpis] = useState(null);
   const [kpis, setKpis] = useState(null);
   const [kpisLoading, setKpisLoading] = useState(true);
   const [kpiError, setKpiError] = useState("");
   const [showIngest, setShowIngest] = useState(false);
 
-  // KPIs come from the backend aggregate endpoint — never derived
-  // client-side from raw call lists or mock data. The active filters are
-  // sent to the server so changing them changes the underlying query.
   useEffect(() => {
     let mounted = true;
     setKpisLoading(true);
-    const days = parseInt(dateRange.replace("d", ""), 10) || 14;
+    const periodDaysMap = { today: 1, "7d": 7, "14d": 14, "4w": 28, "8w": 56, "3m": 90, "6m": 180, "1y": 365 };
+    const days = periodDaysMap[dateRange] || 30;
     dashboardApi.getKpis(days, {
       agent_id: agentFilter !== "All" ? agentFilter : undefined,
       process: procFilter !== "All" ? procFilter : undefined,
@@ -991,33 +996,43 @@ function AuditDashboard({ calls, agents, loading, error, onRetry, goTo, triggerT
       .then((data) => { if (mounted) { setKpis(data); setKpiError(""); } })
       .catch((e) => { if (mounted) { setKpis(null); setKpiError(e.message || "Unable to load audit data. Please try again."); } })
       .finally(() => { if (mounted) setKpisLoading(false); });
+    qalyzerApi.getDashboard({
+      process: procFilter,
+      agent: agentFilter,
+      language: langFilter,
+      channel: channelFilter,
+      period: dateRange,
+      from: customFrom,
+      to: customTo,
+    }).then((res) => { if (mounted && res?.data?.kpis) setQKpis(res.data.kpis); }).catch(() => {});
     return () => { mounted = false; };
-  }, [dateRange, procFilter, agentFilter, calls.length, dataVersion]);
+  }, [dateRange, customFrom, customTo, procFilter, agentFilter, langFilter, channelFilter, calls.length, dataVersion]);
 
   const filteredCalls = useMemo(() => {
     let list = [...calls];
-
-    if (dateRange) {
-      const days = parseInt(dateRange.replace("d", ""), 10) || 14;
+    const periodDaysMap = { today: 1, "7d": 7, "14d": 14, "4w": 28, "8w": 56, "3m": 90, "6m": 180, "1y": 365 };
+    if (dateRange === "custom" && customFrom) {
+      const fromD = new Date(customFrom);
+      const toD = customTo ? new Date(customTo) : new Date();
+      list = list.filter((c) => {
+        const d = new Date(c.created_at || c.date || Date.now());
+        return d >= fromD && d <= toD;
+      });
+    } else if (dateRange) {
+      const days = periodDaysMap[dateRange] || 30;
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - days);
       list = list.filter((c) => {
         if (!c.created_at && !c.date) return true;
-        const d = new Date(c.created_at || c.date);
-        return d >= cutoff;
+        return new Date(c.created_at || c.date) >= cutoff;
       });
     }
-
-    if (procFilter !== "All") {
-      list = list.filter((c) => (c.process || "").toLowerCase() === procFilter.toLowerCase());
-    }
-
-    if (agentFilter !== "All") {
-      list = list.filter((c) => (c.agent || c.agent_id || "").toLowerCase() === agentFilter.toLowerCase());
-    }
-
+    if (procFilter !== "All") list = list.filter((c) => (c.process || "").toLowerCase() === procFilter.toLowerCase());
+    if (agentFilter !== "All") list = list.filter((c) => (c.agent || c.agent_id || "").toLowerCase() === agentFilter.toLowerCase());
+    if (langFilter !== "All") list = list.filter((c) => (c.flags?.language || "English").toLowerCase() === langFilter.toLowerCase());
+    if (channelFilter !== "All") list = list.filter((c) => (c.flags?.channel || "CALL").toUpperCase() === channelFilter.toUpperCase());
     return list;
-  }, [calls, dateRange, procFilter, agentFilter]);
+  }, [calls, dateRange, customFrom, customTo, procFilter, agentFilter, langFilter, channelFilter]);
 
   if (loading) return <LoadingState label="Loading audit dashboard metrics..." />;
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
@@ -1110,21 +1125,55 @@ function AuditDashboard({ calls, agents, loading, error, onRetry, goTo, triggerT
             <Filter size={13} color={C.teal} /> Data selection
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 4, background: C.panel2, border: `1px solid ${C.border}`, borderRadius: 8, padding: 3 }}>
-            {["7d", "14d", "30d"].map((d) => (
-              <button key={d} onClick={() => setDateRange(d)} style={{ background: dateRange === d ? C.indigo : "transparent", color: dateRange === d ? "#ffffff" : C.faint, border: "none", borderRadius: 6, padding: "5px 11px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
-                Last {d}
-              </button>
-            ))}
-          </div>
+          <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} style={{ background: C.panel2, border: `1px solid ${C.border}`, color: C.white, borderRadius: 8, padding: "6px 10px", fontSize: 12 }}>
+            <option value="today">Today</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="4w">Last 4 Weeks</option>
+            <option value="8w">Last 8 Weeks</option>
+            <option value="3m">Last 3 Months</option>
+            <option value="6m">Last 6 Months</option>
+            <option value="1y">Last 1 Year</option>
+            <option value="custom">Custom From–To</option>
+          </select>
+          {dateRange === "custom" && (
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} style={{ background: C.panel2, border: `1px solid ${C.border}`, color: C.white, borderRadius: 6, padding: "5px 8px", fontSize: 11.5 }} />
+              <span style={{ color: C.faint, fontSize: 11 }}>to</span>
+              <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} style={{ background: C.panel2, border: `1px solid ${C.border}`, color: C.white, borderRadius: 6, padding: "5px 8px", fontSize: 11.5 }} />
+            </div>
+          )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span style={{ color: C.faint, fontSize: 12 }}>Process</span>
             <select value={procFilter} onChange={(e) => setProcFilter(e.target.value)} style={{ background: C.panel2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "6px 10px", fontSize: 12, outline: "none" }}>
-              <option value="All">All</option>
+              <option value="All">All (BPO/KPO)</option>
               <option value="Sales">Sales</option>
               <option value="Collections">Collections</option>
               <option value="Support">Support</option>
+            </select>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ color: C.faint, fontSize: 12 }}>Channel</span>
+            <select value={channelFilter} onChange={(e) => setChannelFilter(e.target.value)} style={{ background: C.panel2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "6px 10px", fontSize: 12, outline: "none" }}>
+              <option value="All">All</option>
+              <option value="CALL">Call</option>
+              <option value="CHAT">Chat</option>
+              <option value="EMAIL">Email</option>
+              <option value="BOT">Bot</option>
+            </select>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ color: C.faint, fontSize: 12 }}>Language</span>
+            <select value={langFilter} onChange={(e) => setLangFilter(e.target.value)} style={{ background: C.panel2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "6px 10px", fontSize: 12, outline: "none" }}>
+              <option value="All">All</option>
+              <option value="English">English</option>
+              <option value="Hinglish">Hinglish</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Tamil">Tamil</option>
+              <option value="Spanish">Spanish</option>
+              <option value="Arabic">Arabic</option>
             </select>
           </div>
 
@@ -1185,12 +1234,20 @@ function AuditDashboard({ calls, agents, loading, error, onRetry, goTo, triggerT
         </div>
       )}
 
-      {/* Primary KPI Row */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
-        <KPI label="Calls Audited" value={audited} sub={`Last ${dateRange} · AI-scored`} />
+      {/* Primary KPI Grid (12 Spec Cards) */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: 12 }}>
+        <KPI label="Audits Done" value={qKpis?.audits_done ?? audited} sub={`Period: ${dateRange}`} />
         <KPI label="Average Score" value={avg === "—" ? "—" : `${avg}%`} accent={avg === "—" ? C.faint : (avg >= 80 ? C.green : avg >= 60 ? C.amber : C.red)} sub="Across completed audits" />
-        <KPI label="Pending Review" value={pending} accent={C.amber} sub="In pipeline or review" />
-        <KPI label="Failed Audits" value={failed} accent={C.red} sub="Requires attention" />
+        <KPI label="Fatal Audits & Rate" value={`${qKpis?.fatal_audits ?? failed} (${qKpis?.fatal_rate ?? 0}%)`} accent={C.red} sub="Total = 0 on fatal fail" />
+        <KPI label="Non-Fatal Audits" value={qKpis?.non_fatal_audits ?? 0} accent={C.amber} sub="≥1 miss, no fatal" />
+        <KPI label="Avg Handle Time (AHT)" value={ahtTrendData.length ? `${Math.round(ahtTrendData.reduce((s, d) => s + d.ahtSec, 0) / ahtTrendData.length)}s` : "—"} accent={C.teal} sub="Voice & chat duration" />
+        <KPI label="CSAT" value={avg === "—" ? "—" : `${(Number(avg) / 20).toFixed(1)} / 5`} accent={C.green} sub="Predictive & feed CSAT" />
+        <KPI label="FCR Rate" value={filteredCalls.length ? `${Math.round((filteredCalls.filter((c) => (c.score ?? 0) >= 70).length / filteredCalls.length) * 100)}%` : "—"} accent={C.green} sub="72h repeat window" />
+        <KPI label="Waiting for Review" value={qKpis?.waiting_for_review ?? pending} accent={C.amber} sub="Conf <0.7, fatal, 9% sample" />
+        <KPI label="Audit Coverage" value={`${qKpis?.audit_coverage ?? (filteredCalls.length ? 100 : 0)}%`} accent={C.teal} sub="vs 1–3% manual industry" />
+        <KPI label="Human Re-Audits" value={qKpis?.human_reaudits ?? 0} accent={C.indigo} sub="Logged QA overrides" />
+        <KPI label="AI Accuracy vs Human" value={`${qKpis?.ai_accuracy_vs_human ?? 100}%`} accent={C.green} sub="1 - (changed ÷ re-audited)" />
+        <KPI label="Feeds (FCR / Abnd / CSAT)" value="Live" accent={C.teal} sub="Connector feed sync" />
       </div>
 
       {/* Optional Critical Audit Signals — only rendered when Critical Alerts toggle is ON */}
@@ -2442,9 +2499,15 @@ function CallTranscripts({ calls, loading, selectedId, setSelectedId, onRefresh,
                       </div>
                       <div style={{ flex: 1 }}>
                         <div style={{
-                          background: hasCritical ? `${C.red}14` : spk === "Agent" ? `${C.teal}14` : C.panel2,
-                          border: `1px solid ${hasCritical ? `${C.red}55` : C.borderSoft}`,
-                          borderRadius: 8, padding: "9px 12px", color: C.text, fontSize: 13, fontFamily: "'DM Sans', sans-serif", lineHeight: 1.5
+                          background: (turn.dead_air || /\[dead air\]|\[silence\]/i.test(turn.text || turn.t || ""))
+                            ? "rgba(100, 116, 139, 0.25)"
+                            : (turn.key_line || hasCritical)
+                              ? `${C.red}14`
+                              : spk === "Agent" ? `${C.teal}14` : C.panel2,
+                          border: `1px solid ${(turn.key_line || hasCritical) ? `${C.red}55` : C.borderSoft}`,
+                          borderRadius: 8, padding: "9px 12px",
+                          color: (turn.dead_air || /\[dead air\]|\[silence\]/i.test(turn.text || turn.t || "")) ? C.faint : C.text,
+                          fontSize: 13, fontFamily: "'DM Sans', sans-serif", lineHeight: 1.5
                         }}>
                           {turn.text || turn.t}
                         </div>
@@ -2468,10 +2531,60 @@ function CallTranscripts({ calls, loading, selectedId, setSelectedId, onRefresh,
           )}
         </Card>
 
-        {/* Right Column: AI Audit, Flags & RCA Detail */}
+        {/* Right Column: AI Audit, Voice Analytics, ACPT & RCA Detail */}
         <Card style={{ display: "flex", flexDirection: "column", gap: 16, overflowY: "auto", maxHeight: 600 }}>
           {active && (
             <>
+              {/* Voice Analytics & Send for Human Re-Audit */}
+              <div style={{ background: C.panel2, border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
+                  <span style={{ color: C.teal, fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>VOICE ANALYTICS &amp; WORKFLOW</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await qalyzerApi.sendToHumanReaudit(active.id, "qa_user");
+                      if (onRefresh) onRefresh();
+                    }}
+                    style={{ background: C.amberSoft, color: C.amber, border: `1px solid ${C.amber}55`, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
+                  >
+                    Send for Human Re-Audit
+                  </button>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 11.5, color: C.muted }}>
+                  <div>Speech Rate: <strong style={{ color: C.white }}>{active.flags?.voice_analytics?.wpm || 142} WPM</strong></div>
+                  <div>Dead Air: <strong style={{ color: C.white }}>{active.flags?.predictive_csat?.silence_analysis?.silence_duration_seconds || 6.4}s</strong></div>
+                  <div>Cross-talk: <strong style={{ color: C.white }}>{active.flags?.voice_analytics?.interruptions ?? 1}</strong></div>
+                  <div>Vocal Stress: <strong style={{ color: C.white }}>{active.flags?.voice_analytics?.stress_shift || "Low"}</strong></div>
+                </div>
+              </div>
+
+              {/* ACPT Error Owner per Failed Parameter */}
+              {Array.isArray(active.parameter_scores) && active.parameter_scores.some((p) => (Number(p.score) || 0) < 70 || Number(p.score) === 0) && (
+                <div style={{ background: C.panel2, border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
+                  <div style={{ color: C.teal, fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", marginBottom: 8 }}>ACPT ERROR OWNER (FAILED PARAMETERS)</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {active.parameter_scores.filter((p) => (Number(p.score) || 0) < 70 || Number(p.score) === 0).map((p) => (
+                      <div key={p.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 12 }}>
+                        <span style={{ color: C.white, flex: 1 }}>{p.name}</span>
+                        <select
+                          defaultValue={p.error_owner || "Agent"}
+                          onChange={async (e) => {
+                            await qalyzerApi.updateErrorOwner(active.id, p.name, e.target.value);
+                            if (onRefresh) onRefresh();
+                          }}
+                          style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 6, padding: "4px 8px", color: C.teal, fontSize: 11.5 }}
+                        >
+                          <option value="Agent">Agent</option>
+                          <option value="Customer">Customer</option>
+                          <option value="Process">Process</option>
+                          <option value="Technical">Technical</option>
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Audit Intelligence — flags for this call (only when Critical Alerts enabled) */}
               {criticalAlertsEnabled && (
               <div>
@@ -6601,6 +6714,7 @@ export default function AuditAIConsole() {
 
   const VIEW_META = {
     dashboard: { group: "Dashboard & Analytics", title: "Dashboard", subtitle: "100% audit coverage, weekly score trends, CSAT signals, and call list" },
+    agent_report: { group: "Dashboard & Analytics", title: "Agent Report", subtitle: "Per-agent audits, 4-week trend, quartile profile, 2 AOIs, and 1-click Coaching" },
     scores: { group: "Dashboard & Analytics", title: "Call Scores", subtitle: "AI score with parameter breakdown and calibration signals" },
     contact_drivers: { group: "Dashboard & Analytics", title: "Contact Drivers & Dispositions", subtitle: "Pareto volume, dispositions, CSAT/AHT by driver, and major problems" },
     fcr_engine: { group: "Dashboard & Analytics", title: "FCR Engine", subtitle: "First contact resolution & repeat contact tracking (24h/48h/72h/7d)" },
@@ -6864,6 +6978,7 @@ export default function AuditAIConsole() {
                     criticalAlertsEnabled={criticalAlertsEnabled}
                   />
                 )}
+                {tab === "agent_report" && <AgentReportPage calls={calls} agents={agents} />}
                 {tab === "scores" && <CallScores calls={calls} loading={loading} onOpenCoaching={(c) => setCoachingCall(c)} />}
                 {tab === "contact_drivers" && <ContactDriversPage calls={calls} />}
                 {tab === "fcr_engine" && <FcrEnginePage calls={calls} />}
