@@ -1,0 +1,873 @@
+// ====================================================================
+// QALYZER v2.0 — CORE BACKEND ENGINES & SPECIFICATION ROUTES
+// Implements Section 2–10 of the Qalyzer Developer Build Specification
+// ====================================================================
+
+export const DEFAULT_ROLE_PERMISSIONS = {
+  master_admin: {
+    label: "Master Admin",
+    scope: "all_clients",
+    see_all_clients: true,
+    billing_plans_usage: true,
+    sales_crm: true,
+    suggestions_inbox: true,
+    give_staff_access: true,
+    create_suspend_clients: true,
+    open_client_as_support: true,
+    manage_client_users: true,
+    edit_scorecards: true,
+    upload_interactions: true,
+    human_reaudit: true,
+    create_coaching_ca: true,
+    dashboards_reports: true,
+    download_reports: true,
+    compliance_consent: true,
+    data_feeds_connectors: true,
+  },
+  super_admin: {
+    label: "Super Admin",
+    scope: "all_clients",
+    see_all_clients: true,
+    billing_plans_usage: false,
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: true,
+    open_client_as_support: true,
+    manage_client_users: true,
+    edit_scorecards: true,
+    upload_interactions: true,
+    human_reaudit: true,
+    create_coaching_ca: true,
+    dashboards_reports: true,
+    download_reports: true,
+    compliance_consent: true,
+    data_feeds_connectors: true,
+  },
+  account_manager: {
+    label: "Account Manager",
+    scope: "assigned_clients",
+    see_all_clients: true,
+    billing_plans_usage: "usage_only",
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: false,
+    open_client_as_support: true,
+    manage_client_users: false,
+    edit_scorecards: false,
+    upload_interactions: false,
+    human_reaudit: false,
+    create_coaching_ca: false,
+    dashboards_reports: "usage_only",
+    download_reports: false,
+    compliance_consent: false,
+    data_feeds_connectors: false,
+  },
+  support: {
+    label: "Support",
+    scope: "assigned_clients",
+    see_all_clients: true,
+    billing_plans_usage: false,
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: false,
+    open_client_as_support: true,
+    manage_client_users: false,
+    edit_scorecards: false,
+    upload_interactions: false,
+    human_reaudit: false,
+    create_coaching_ca: false,
+    dashboards_reports: false,
+    download_reports: false,
+    compliance_consent: false,
+    data_feeds_connectors: false,
+  },
+  client_admin: {
+    label: "Client Admin",
+    scope: "own_client",
+    see_all_clients: false,
+    billing_plans_usage: "own_plan",
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: false,
+    open_client_as_support: false,
+    manage_client_users: true,
+    edit_scorecards: true,
+    upload_interactions: true,
+    human_reaudit: true,
+    create_coaching_ca: true,
+    dashboards_reports: true,
+    download_reports: true,
+    compliance_consent: true,
+    data_feeds_connectors: true,
+  },
+  qa_manager: {
+    label: "QA Manager",
+    scope: "own_client",
+    see_all_clients: false,
+    billing_plans_usage: false,
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: false,
+    open_client_as_support: false,
+    manage_client_users: false,
+    edit_scorecards: true,
+    upload_interactions: true,
+    human_reaudit: true,
+    create_coaching_ca: true,
+    dashboards_reports: true,
+    download_reports: true,
+    compliance_consent: true,
+    data_feeds_connectors: false,
+  },
+  qa_tl: {
+    label: "QA TL",
+    scope: "own_team",
+    see_all_clients: false,
+    billing_plans_usage: false,
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: false,
+    open_client_as_support: false,
+    manage_client_users: false,
+    edit_scorecards: false,
+    upload_interactions: false,
+    human_reaudit: true,
+    create_coaching_ca: true,
+    dashboards_reports: "own_team",
+    download_reports: true,
+    compliance_consent: true,
+    data_feeds_connectors: false,
+  },
+  qa_analyst: {
+    label: "QA Analyst",
+    scope: "own_client",
+    see_all_clients: false,
+    billing_plans_usage: false,
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: false,
+    open_client_as_support: false,
+    manage_client_users: false,
+    edit_scorecards: false,
+    upload_interactions: true,
+    human_reaudit: true,
+    create_coaching_ca: false,
+    dashboards_reports: true,
+    download_reports: true,
+    compliance_consent: true,
+    data_feeds_connectors: false,
+  },
+  viewer: {
+    label: "Viewer",
+    scope: "own_client",
+    see_all_clients: false,
+    billing_plans_usage: false,
+    sales_crm: false,
+    suggestions_inbox: false,
+    give_staff_access: false,
+    create_suspend_clients: false,
+    open_client_as_support: false,
+    manage_client_users: false,
+    edit_scorecards: false,
+    upload_interactions: false,
+    human_reaudit: false,
+    create_coaching_ca: false,
+    dashboards_reports: true,
+    download_reports: true,
+    compliance_consent: false,
+    data_feeds_connectors: false,
+  },
+};
+
+export const CRM_PIPELINE_STAGES = [
+  { stage: "Lead generation", probability: 3 },
+  { stage: "Lead qualification", probability: 8 },
+  { stage: "Initial outreach", probability: 12 },
+  { stage: "Discovery meeting", probability: 20 },
+  { stage: "Product demo", probability: 30 },
+  { stage: "Pilot / proof of concept", probability: 45 },
+  { stage: "Commercial proposal", probability: 65 },
+  { stage: "Contract and onboarding", probability: 100 },
+  { stage: "Renewal and expansion", probability: 100 },
+  { stage: "Lost", probability: 0 },
+];
+
+export const DEFAULT_CRM_AUTOMATIONS = [
+  { rule_key: "new_lead", label: "New lead created", trigger_event: "lead.created", action_description: "Assign owner and create qualification task for tomorrow", enabled: 1 },
+  { rule_key: "lead_qualified", label: "Lead qualified", trigger_event: "lead.qualified", action_description: "Create initial outreach task", enabled: 1 },
+  { rule_key: "outreach_logged", label: "Outreach logged", trigger_event: "outreach.logged", action_description: "Record outreach and schedule reply check in 3 days", enabled: 1 },
+  { rule_key: "prospect_replies", label: "Prospect replies", trigger_event: "prospect.replied", action_description: "Update status; positive reply creates discovery-meeting task", enabled: 1 },
+  { rule_key: "discovery_booked", label: "Discovery meeting booked", trigger_event: "discovery.booked", action_description: "Create meeting preparation task", enabled: 1 },
+  { rule_key: "demo_completed", label: "Demo completed", trigger_event: "demo.completed", action_description: "Schedule follow-up task in 2 days", enabled: 1 },
+  { rule_key: "pilot_started", label: "Pilot started", trigger_event: "pilot.started", action_description: "Schedule pilot review in 7 days", enabled: 1 },
+  { rule_key: "proposal_sent", label: "Proposal sent", trigger_event: "proposal.sent", action_description: "Schedule commercial follow-up in 3 days", enabled: 1 },
+  { rule_key: "deal_won", label: "Deal won", trigger_event: "deal.won", action_description: "Notify onboarding and set renewal date", enabled: 1 },
+  { rule_key: "renewal_approaching", label: "Renewal approaching", trigger_event: "renewal.approaching", action_description: "List under Follow-ups (90-day renewal queue)", enabled: 1 },
+];
+
+// ---- Section 4: Exact Audit Score Formula ----
+export function computeQalyzerAuditScore(parameters = []) {
+  if (!Array.isArray(parameters) || parameters.length === 0) {
+    return { total: 0, is_fatal: false, is_non_fatal: false, miss_count: 0, scored_count: 0 };
+  }
+  let weightedSum = 0;
+  let totalWeight = 0;
+  let isFatal = false;
+  let missCount = 0;
+  let scoredCount = 0;
+
+  for (const p of parameters) {
+    if (p.not_applicable || p.score === "N/A" || p.score === null || p.score === undefined) continue;
+    const type = p.type === "scale" ? "scale" : "yes_no";
+    const max = Number(p.max) || (type === "scale" ? 5 : 1);
+    const weight = Number(p.weight) > 0 ? Number(p.weight) : 1;
+    let rawScore = Number(p.score);
+    if (isNaN(rawScore)) continue;
+    // Support legacy 0-100 scores normalized onto 0-1 or 1-5 if needed
+    if (rawScore > max && max <= 5) {
+      rawScore = (rawScore / 100) * max;
+    }
+    rawScore = Math.max(0, Math.min(max, rawScore));
+
+    scoredCount += 1;
+    totalWeight += weight;
+    weightedSum += weight * (rawScore / max);
+
+    const isMiss = type === "yes_no" ? rawScore === 0 : rawScore / max < 0.6;
+    if (isMiss) missCount += 1;
+    if ((p.severity || "normal") === "fatal" && rawScore === 0) {
+      isFatal = true;
+    }
+  }
+
+  if (scoredCount === 0 || totalWeight === 0) {
+    return { total: 0, is_fatal: isFatal, is_non_fatal: false, miss_count: missCount, scored_count: 0 };
+  }
+
+  const rawTotal = Math.round((100 * weightedSum) / totalWeight);
+  const total = isFatal ? 0 : rawTotal;
+  return {
+    total,
+    is_fatal: isFatal,
+    is_non_fatal: !isFatal && missCount > 0,
+    miss_count: missCount,
+    scored_count: scoredCount,
+  };
+}
+
+// ---- Section 4: ACPT Fair Score (treats non-Agent errors as N/A) ----
+export function computeAcptFairScore(parameters = []) {
+  const fairParams = (parameters || []).map((p) => {
+    const owner = p.error_owner || "Agent";
+    const isMiss = p.type === "scale" ? Number(p.score) / (Number(p.max) || 5) < 0.6 : Number(p.score) === 0;
+    if (isMiss && owner !== "Agent") {
+      return { ...p, not_applicable: true };
+    }
+    return p;
+  });
+  return computeQalyzerAuditScore(fairParams);
+}
+
+// ---- Section 4: Evidence Rule (Anti-Hallucination, enforced in code) ----
+export function normalizeForEvidence(str) {
+  return String(str || "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function verifyEvidenceInTranscript(transcript, quote, confidence = 0.9) {
+  const fullText = Array.isArray(transcript)
+    ? transcript.map((t) => t.text || t.t || "").join(" ")
+    : String(transcript || "");
+  const normTranscript = normalizeForEvidence(fullText);
+  const normQuote = normalizeForEvidence(quote);
+
+  if (!normQuote || normQuote.length < 3 || !normTranscript.includes(normQuote)) {
+    return {
+      evidence_quote: "Not found",
+      evidence_verified: false,
+      confidence: Math.min(Number(confidence) || 0.3, 0.3),
+      flagged_unverified: true,
+    };
+  }
+  return {
+    evidence_quote: quote,
+    evidence_verified: true,
+    confidence: Number(confidence) || 0.85,
+    flagged_unverified: false,
+  };
+}
+
+// ---- Section 4: Review Rule (low confidence < 0.7, fatal, or ~9% random sample) ----
+export function evaluateReviewRequirement(auditId, parameters = [], isFatal = false) {
+  const hasLowConf = (parameters || []).some((p) => Number(p.confidence ?? 1) < 0.7);
+  // Deterministic ~9% random sample hash based on auditId
+  let hash = 0;
+  const s = String(auditId || "");
+  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) % 100;
+  const isRandomSample = hash < 9;
+  const needs_review = Boolean(isFatal || hasLowConf || isRandomSample);
+  const reason = isFatal
+    ? "Fatal Failure"
+    : hasLowConf
+      ? "Low AI Confidence (< 0.7)"
+      : isRandomSample
+        ? "9% Random QA Sample"
+        : "Auto-Approved";
+  return { needs_review, reason };
+}
+
+// ---- Section 4: Privacy Vault PII Redaction ----
+export function redactPiiText(text, settings = {}) {
+  let out = String(text || "");
+  const redactions = [];
+  if (settings.mask_card !== 0) {
+    out = out.replace(/\b(?:\d[ -]*?){13,16}\b/g, (m) => {
+      redactions.push("CARD");
+      return "[REDACTED_CARD]";
+    });
+  }
+  if (settings.mask_aadhaar !== 0) {
+    out = out.replace(/\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/g, () => {
+      redactions.push("AADHAAR");
+      return "[REDACTED_AADHAAR]";
+    });
+  }
+  if (settings.mask_pan !== 0) {
+    out = out.replace(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/g, () => {
+      redactions.push("PAN");
+      return "[REDACTED_PAN]";
+    });
+  }
+  if (settings.mask_ssn !== 0) {
+    out = out.replace(/\b\d{3}-\d{2}-\d{4}\b/g, () => {
+      redactions.push("SSN");
+      return "[REDACTED_SSN]";
+    });
+  }
+  if (settings.mask_phone !== 0) {
+    out = out.replace(/\b(?:\+?91[- ]?)?[6-9]\d{9}\b/g, () => {
+      redactions.push("PHONE");
+      return "[REDACTED_PHONE]";
+    });
+  }
+  if (settings.mask_otp !== 0) {
+    out = out.replace(/\b(otp|code|pin)\s*(is|:)?\s*\d{4,6}\b/gi, (m, prefix) => {
+      redactions.push("OTP");
+      return `${prefix} [REDACTED_OTP]`;
+    });
+  }
+  return { redacted: out, redactions };
+}
+
+// ---- Section 4: Zero-SOP Studio Policy Text Parser ----
+export function generateZeroSopFromPolicy(policyText = "") {
+  const sentences = String(policyText || "")
+    .split(/[\n.;]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 8);
+
+  return sentences.map((sentence, idx) => {
+    const low = sentence.toLowerCase();
+    const isNever = /\b(never|must not|do not|don't|prohibited)\b/.test(low);
+    const isSensitive = /\b(card|otp|password|recording|identity|consent|aadhaar|pan|cvv)\b/.test(low);
+    const isMust = /\b(must|always|should|required)\b/.test(low);
+    const isComplianceTopic = /\b(verification|disclosure|escalation|disclaimer|kyc)\b/.test(low);
+    const isTiming = /\bwithin\s+\d+\s+(second|seconds|minute|minutes|hour|hours)\b/.test(low);
+    const isSoftSkill = /\b(polite|politeness|empathy|empathetic|tone|courteous|warm)\b/.test(low);
+
+    let severity = "normal";
+    let weight = 1;
+    let type = "yes_no";
+    let max = 1;
+
+    if (isNever && isSensitive) {
+      severity = "fatal";
+      weight = 3;
+    } else if (isMust && isComplianceTopic) {
+      severity = "critical";
+      weight = 2;
+    } else if (isSoftSkill) {
+      type = "scale";
+      max = 5;
+      weight = 1;
+    } else if (isTiming) {
+      severity = "critical";
+      weight = 2;
+    }
+
+    const shortName = sentence.length > 52 ? sentence.slice(0, 49) + "..." : sentence;
+    return {
+      id: `zsop-${idx + 1}`,
+      name: shortName,
+      instruction: sentence,
+      type,
+      max,
+      weight,
+      severity,
+      timing_check: isTiming,
+    };
+  });
+}
+
+// ---- Section 4: Billing Formula ----
+export function computeQalyzerInvoice({
+  plan_fee = 0,
+  included_minutes = 0,
+  extra_minute_price = 0,
+  included_seats = 0,
+  extra_seat_price = 0,
+  audit_minutes = 0,
+  seats = 0,
+  suspended = false,
+}) {
+  if (suspended) return { total: 0, overage_minutes: 0, overage_seats: 0, upsell_lead: false };
+  const overage_minutes = Math.max(0, Number(audit_minutes) - Number(included_minutes));
+  const overage_seats = Math.max(0, Number(seats) - Number(included_seats));
+  const total =
+    Number(plan_fee) +
+    overage_minutes * Number(extra_minute_price) +
+    overage_seats * Number(extra_seat_price);
+  return {
+    total: Math.round(total * 100) / 100,
+    overage_minutes,
+    overage_seats,
+    upsell_lead: overage_minutes > 0 || overage_seats > 0,
+  };
+}
+
+// ---- Ensure Qalyzer Tables Exist in D1 ----
+export async function ensureQalyzerTables(db) {
+  if (!db) return;
+  const stmts = [
+    `CREATE TABLE IF NOT EXISTS qalyzer_role_permissions (role_key TEXT PRIMARY KEY, role_label TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'own_client', permissions TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_staff_access (id TEXT PRIMARY KEY, user_email TEXT NOT NULL, user_name TEXT, role_key TEXT NOT NULL, client_scope TEXT NOT NULL DEFAULT 'ALL', team_name TEXT, two_factor_enabled INTEGER DEFAULT 0, ip_allow_list TEXT DEFAULT '', session_timeout_minutes INTEGER DEFAULT 120, failed_login_attempts INTEGER DEFAULT 0, locked_until TEXT, status TEXT NOT NULL DEFAULT 'ACTIVE', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_scorecards (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, name TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'CALL', language TEXT NOT NULL DEFAULT 'English', campaign TEXT DEFAULT 'All', current_version INTEGER NOT NULL DEFAULT 1, parameters TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_scorecard_versions (id TEXT PRIMARY KEY, scorecard_id TEXT NOT NULL, tenant_id TEXT NOT NULL, version INTEGER NOT NULL, parameters TEXT NOT NULL DEFAULT '[]', apply_scope TEXT DEFAULT 'new_only', created_by TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_human_reaudits (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, audit_id TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'CALL', contact_driver TEXT, language TEXT DEFAULT 'English', parameter_name TEXT NOT NULL, ai_score REAL, human_score REAL, human_feedback TEXT, auditor_name TEXT, self_corrected_count INTEGER DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_learning_rules (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, parameter_name TEXT NOT NULL, contact_driver TEXT, channel TEXT DEFAULT 'CALL', language TEXT DEFAULT 'English', ai_score_pattern REAL, target_score REAL, worked_example TEXT NOT NULL, created_by TEXT, active INTEGER DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_corrective_actions (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, root_cause TEXT NOT NULL, parameter_name TEXT, owner_name TEXT, action_summary TEXT NOT NULL, what_was_said TEXT, what_could_be_better TEXT, status TEXT NOT NULL DEFAULT 'Open', auto_triggered INTEGER DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_calibration_sessions (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, call_id TEXT NOT NULL, master_score REAL, ai_score REAL, rater_scores TEXT NOT NULL DEFAULT '[]', agreement_pct REAL DEFAULT 0, spread REAL DEFAULT 0, flagged_spread INTEGER DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_coaching_plans (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, agent_id TEXT, agent_name TEXT NOT NULL, team_name TEXT, quartile TEXT DEFAULT 'MQ', areas_of_improvement TEXT DEFAULT '[]', action_plan TEXT NOT NULL, lms_course_assigned TEXT, status TEXT NOT NULL DEFAULT 'Open', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_whisper_logs (id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, call_id TEXT, agent_name TEXT, trigger_type TEXT NOT NULL, nudge_text TEXT NOT NULL, latency_ms INTEGER DEFAULT 280, barge_in_sent INTEGER DEFAULT 0, acted_on INTEGER DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_privacy_settings (tenant_id TEXT PRIMARY KEY, mask_card INTEGER DEFAULT 1, mask_aadhaar INTEGER DEFAULT 1, mask_pan INTEGER DEFAULT 1, mask_otp INTEGER DEFAULT 1, mask_phone INTEGER DEFAULT 1, mask_ssn INTEGER DEFAULT 1, mute_audio_pii INTEGER DEFAULT 1, retention_days INTEGER DEFAULT 90, zero_retention_mode INTEGER DEFAULT 0, sandbox_crm_mode INTEGER DEFAULT 0, lms_auto_trigger INTEGER DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_ai_setup (tenant_id TEXT PRIMARY KEY, checklist TEXT NOT NULL DEFAULT '{}', scoring_mode TEXT NOT NULL DEFAULT 'ai_flagged', calibration_count INTEGER DEFAULT 0, calibration_agreement_pct REAL DEFAULT 0, go_live_enabled INTEGER DEFAULT 0, updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_plans (id TEXT PRIMARY KEY, name TEXT NOT NULL, plan_fee REAL NOT NULL DEFAULT 0, included_minutes INTEGER NOT NULL DEFAULT 0, extra_minute_price REAL NOT NULL DEFAULT 0, included_seats INTEGER NOT NULL DEFAULT 0, extra_seat_price REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'INR', updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_activity_logs (id TEXT PRIMARY KEY, actor_email TEXT NOT NULL, actor_role TEXT NOT NULL, action TEXT NOT NULL, target_client_id TEXT, ip_address TEXT, details TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_suggestions (id TEXT PRIMARY KEY, client_id TEXT, submitted_by TEXT, title TEXT NOT NULL, category TEXT DEFAULT 'Feature', description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'New', created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_trust_items (id TEXT PRIMARY KEY, framework TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'In progress', auditor_report_issued INTEGER DEFAULT 0, notes TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_crm_leads (id TEXT PRIMARY KEY, company TEXT NOT NULL, industry TEXT, website TEXT, location TEXT, contact_name TEXT, designation TEXT, business_email TEXT, phone TEXT, linkedin TEXT, agents_count INTEGER DEFAULT 0, monthly_call_volume INTEGER DEFAULT 0, current_qa_process TEXT DEFAULT 'manual', current_dialer TEXT, main_pain_point TEXT, lead_source TEXT, stage TEXT NOT NULL DEFAULT 'Lead generation', win_probability INTEGER DEFAULT 3, qualification TEXT DEFAULT 'Unqualified', response_status TEXT DEFAULT 'Pending', outreach_count INTEGER DEFAULT 0, next_followup_at TEXT, next_followup_note TEXT, value_per_month REAL DEFAULT 0, assigned_owner TEXT, qa_hiring_signal INTEGER DEFAULT 0, renewal_date TEXT, lost_reason TEXT, contract_checklist TEXT DEFAULT '{}', pilot_checklist TEXT DEFAULT '{}', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS qalyzer_crm_automation_rules (id TEXT PRIMARY KEY, rule_key TEXT NOT NULL UNIQUE, label TEXT NOT NULL, trigger_event TEXT NOT NULL, action_description TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+  ];
+  for (const sql of stmts) {
+    try {
+      await db.prepare(sql).run();
+    } catch {}
+  }
+}
+
+export async function logActivity(db, { actor_email = "system", actor_role = "master_admin", action, target_client_id = "", ip_address = "", details = "" }) {
+  if (!db) return;
+  try {
+    await db
+      .prepare("INSERT INTO qalyzer_activity_logs (id, actor_email, actor_role, action, target_client_id, ip_address, details) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), actor_email, actor_role, action, target_client_id, ip_address, details)
+      .run();
+  } catch {}
+}
+
+// ---- Main /api/qalyzer/* Route Handler ----
+export async function handleQalyzerApi(request, url, path, body, env, json, tenantId) {
+  if (!path.startsWith("/api/qalyzer/")) return null;
+  const db = env.DB;
+  await ensureQalyzerTables(db);
+  const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
+
+  // 1. Role Permissions Matrix (DB-backed)
+  if (path === "/api/qalyzer/permissions" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_role_permissions").all()).results || [] : [];
+    const map = { ...DEFAULT_ROLE_PERMISSIONS };
+    for (const r of rows) {
+      try {
+        map[r.role_key] = { ...JSON.parse(r.permissions || "{}"), label: r.role_label, scope: r.scope };
+      } catch {}
+    }
+    return json({ success: true, data: map });
+  }
+
+  if (path === "/api/qalyzer/permissions" && request.method === "PUT") {
+    const { role_key, role_label, scope, permissions, actor_email } = body;
+    if (!role_key) return json({ success: false, message: "role_key is required" }, 400);
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_role_permissions (role_key, role_label, scope, permissions, updated_at) VALUES (?, ?, ?, ?, datetime('now'))")
+        .bind(role_key, role_label || role_key, scope || "own_client", JSON.stringify(permissions || {}))
+        .run();
+      await logActivity(db, { actor_email: actor_email || "master_admin", actor_role: "master_admin", action: "PERMISSION_UPDATED", details: `Updated role ${role_key}`, ip_address: clientIp });
+    }
+    return json({ success: true });
+  }
+
+  // 2. Human Re-Audit & AI Learning Loop (Section 4)
+  if (path === "/api/qalyzer/human-reaudit" && request.method === "GET") {
+    const rows = db
+      ? (await db.prepare("SELECT * FROM qalyzer_human_reaudits WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 200").bind(tenantId).all()).results || []
+      : [];
+    const rules = db
+      ? (await db.prepare("SELECT * FROM qalyzer_learning_rules WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 100").bind(tenantId).all()).results || []
+      : [];
+    const totalParams = rows.length;
+    const changedParams = rows.filter((r) => Number(r.ai_score) !== Number(r.human_score)).length;
+    const aiAccuracy = totalParams > 0 ? Math.round((1 - changedParams / totalParams) * 1000) / 10 : 100;
+    return json({ success: true, data: { reaudits: rows, learning_rules: rules, ai_accuracy: aiAccuracy, total_reaudited: totalParams, changed_count: changedParams } });
+  }
+
+  if (path === "/api/qalyzer/human-reaudit" && request.method === "POST") {
+    const { audit_id, channel = "CALL", contact_driver = "General", language = "English", parameter_name, ai_score, human_score, human_feedback = "", auditor_name = "QA Analyst" } = body;
+    if (!audit_id || !parameter_name) return json({ success: false, message: "audit_id and parameter_name are required" }, 400);
+
+    let selfCorrectedCount = 0;
+    if (db) {
+      const changed = Number(ai_score) !== Number(human_score);
+      if (changed) {
+        // Store worked example rule
+        await db
+          .prepare("INSERT INTO qalyzer_learning_rules (id, tenant_id, parameter_name, contact_driver, channel, language, ai_score_pattern, target_score, worked_example, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(crypto.randomUUID(), tenantId, parameter_name, contact_driver, channel, language, Number(ai_score), Number(human_score), human_feedback || `Corrected ${parameter_name} from ${ai_score} to ${human_score}`, auditor_name)
+          .run();
+
+        // Find unreviewed audits with same contact_driver & channel, same AI score X on parameter p, and confidence < 0.75
+        const candidateCalls = (await db.prepare("SELECT id, parameter_scores, flags FROM calls WHERE client_id = ? AND id != ?").bind(tenantId, audit_id).all()).results || [];
+        for (const c of candidateCalls) {
+          let params = [];
+          let flags = {};
+          try { params = JSON.parse(c.parameter_scores || "[]"); } catch {}
+          try { flags = JSON.parse(c.flags || "{}"); } catch {}
+          const cChannel = (flags.channel || "CALL").toUpperCase();
+          const cDriver = flags.contact_driver || "General";
+          if (cChannel !== channel.toUpperCase() || cDriver !== contact_driver) continue;
+
+          let modified = false;
+          const updatedParams = params.map((p) => {
+            if (p.name === parameter_name && Number(p.score) === Number(ai_score) && Number(p.confidence ?? 0.6) < 0.75) {
+              modified = true;
+              return { ...p, score: Number(human_score), confidence: 0.9, self_corrected: true };
+            }
+            return p;
+          });
+
+          if (modified) {
+            selfCorrectedCount += 1;
+            const recomputed = computeQalyzerAuditScore(updatedParams);
+            flags.self_corrected = true;
+            await db
+              .prepare("UPDATE calls SET parameter_scores = ?, score = ?, flags = ?, updated_at = datetime('now') WHERE id = ?")
+              .bind(JSON.stringify(updatedParams), recomputed.total, JSON.stringify(flags), c.id)
+              .run();
+          }
+        }
+      }
+
+      await db
+        .prepare("INSERT INTO qalyzer_human_reaudits (id, tenant_id, audit_id, channel, contact_driver, language, parameter_name, ai_score, human_score, human_feedback, auditor_name, self_corrected_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), tenantId, audit_id, channel, contact_driver, language, parameter_name, Number(ai_score), Number(human_score), human_feedback, auditor_name, selfCorrectedCount)
+        .run();
+
+      const allRows = (await db.prepare("SELECT ai_score, human_score FROM qalyzer_human_reaudits WHERE tenant_id = ?").bind(tenantId).all()).results || [];
+      const changedTotal = allRows.filter((r) => Number(r.ai_score) !== Number(r.human_score)).length;
+      const aiAccuracy = allRows.length > 0 ? Math.round((1 - changedTotal / allRows.length) * 1000) / 10 : 100;
+
+      return json({ success: true, data: { self_corrected_count: selfCorrectedCount, ai_accuracy: aiAccuracy } }, 201);
+    }
+    return json({ success: true, data: { self_corrected_count: 0, ai_accuracy: 100 } }, 201);
+  }
+
+  // 3. Scorecards & Versioning (Module 19)
+  if (path === "/api/qalyzer/scorecards" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_scorecards WHERE tenant_id = ? ORDER BY updated_at DESC").bind(tenantId).all()).results || [] : [];
+    return json({ success: true, data: rows.map((r) => ({ ...r, parameters: JSON.parse(r.parameters || "[]") })) });
+  }
+
+  if (path === "/api/qalyzer/scorecards" && request.method === "POST") {
+    const id = body.id || crypto.randomUUID();
+    const nextVersion = Number(body.current_version || 1);
+    const paramsJson = JSON.stringify(body.parameters || []);
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_scorecards (id, tenant_id, name, channel, language, campaign, current_version, parameters, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(id, tenantId, body.name || "Standard QA Scorecard", body.channel || "CALL", body.language || "English", body.campaign || "All", nextVersion, paramsJson)
+        .run();
+      await db
+        .prepare("INSERT INTO qalyzer_scorecard_versions (id, scorecard_id, tenant_id, version, parameters, apply_scope, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), id, tenantId, nextVersion, paramsJson, body.apply_scope || "new_only", body.created_by || "QA Manager")
+        .run();
+    }
+    return json({ success: true, data: { id, version: nextVersion } }, 201);
+  }
+
+  // 4. Zero-SOP Studio Generator
+  if (path === "/api/qalyzer/zero-sop/generate" && request.method === "POST") {
+    const params = generateZeroSopFromPolicy(body.policy_text || "");
+    return json({ success: true, data: { parameters: params } });
+  }
+
+  // 5. Corrective Actions (RCA)
+  if (path === "/api/qalyzer/corrective-actions" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_corrective_actions WHERE tenant_id = ? ORDER BY created_at DESC").bind(tenantId).all()).results || [] : [];
+    return json({ success: true, data: rows });
+  }
+  if (path === "/api/qalyzer/corrective-actions" && request.method === "POST") {
+    const id = body.id || crypto.randomUUID();
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_corrective_actions (id, tenant_id, root_cause, parameter_name, owner_name, action_summary, what_was_said, what_could_be_better, status, auto_triggered, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(id, tenantId, body.root_cause || "Agent skill gap", body.parameter_name || "", body.owner_name || "", body.action_summary || "", body.what_was_said || "", body.what_could_be_better || "", body.status || "Open", body.auto_triggered ? 1 : 0)
+        .run();
+    }
+    return json({ success: true, data: { id } }, 201);
+  }
+
+  // 6. Calibration Sessions
+  if (path === "/api/qalyzer/calibration" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_calibration_sessions WHERE tenant_id = ? ORDER BY created_at DESC").bind(tenantId).all()).results || [] : [];
+    return json({ success: true, data: rows.map((r) => ({ ...r, rater_scores: JSON.parse(r.rater_scores || "[]") })) });
+  }
+  if (path === "/api/qalyzer/calibration" && request.method === "POST") {
+    const id = body.id || crypto.randomUUID();
+    const raterScores = Array.isArray(body.rater_scores) ? body.rater_scores : [];
+    const totals = [Number(body.master_score || 0), Number(body.ai_score || 0), ...raterScores.map((r) => Number(r.score || 0))];
+    const spread = totals.length ? Math.max(...totals) - Math.min(...totals) : 0;
+    const flaggedSpread = spread > 15 ? 1 : 0;
+    if (db) {
+      await db
+        .prepare("INSERT INTO qalyzer_calibration_sessions (id, tenant_id, call_id, master_score, ai_score, rater_scores, agreement_pct, spread, flagged_spread) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, tenantId, body.call_id || "", Number(body.master_score || 0), Number(body.ai_score || 0), JSON.stringify(raterScores), Number(body.agreement_pct || 0), spread, flaggedSpread)
+        .run();
+    }
+    return json({ success: true, data: { id, spread, flagged_spread: flaggedSpread } }, 201);
+  }
+
+  // 7. Coaching Plans & LMS Triggers
+  if (path === "/api/qalyzer/coaching" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_coaching_plans WHERE tenant_id = ? ORDER BY created_at DESC").bind(tenantId).all()).results || [] : [];
+    return json({ success: true, data: rows.map((r) => ({ ...r, areas_of_improvement: JSON.parse(r.areas_of_improvement || "[]") })) });
+  }
+  if (path === "/api/qalyzer/coaching" && request.method === "POST") {
+    const id = body.id || crypto.randomUUID();
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_coaching_plans (id, tenant_id, agent_id, agent_name, team_name, quartile, areas_of_improvement, action_plan, lms_course_assigned, status, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(id, tenantId, body.agent_id || "", body.agent_name || "Agent", body.team_name || "Core Team", body.quartile || "MQ", JSON.stringify(body.areas_of_improvement || []), body.action_plan || "", body.lms_course_assigned || "", body.status || "Open")
+        .run();
+    }
+    return json({ success: true, data: { id } }, 201);
+  }
+
+  // 8. Live Whisper Logs
+  if (path === "/api/qalyzer/whispers" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_whisper_logs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 100").bind(tenantId).all()).results || [] : [];
+    return json({ success: true, data: rows });
+  }
+  if (path === "/api/qalyzer/whispers" && request.method === "POST") {
+    const id = body.id || crypto.randomUUID();
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_whisper_logs (id, tenant_id, call_id, agent_name, trigger_type, nudge_text, latency_ms, barge_in_sent, acted_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, tenantId, body.call_id || "", body.agent_name || "Agent", body.trigger_type || "sentiment_drop", body.nudge_text || "", Number(body.latency_ms || 240), body.barge_in_sent ? 1 : 0, body.acted_on ? 1 : 0)
+        .run();
+    }
+    return json({ success: true, data: { id } }, 201);
+  }
+
+  // 9. Privacy Vault Settings & Redaction Test
+  if (path === "/api/qalyzer/privacy" && request.method === "GET") {
+    const row = db ? await db.prepare("SELECT * FROM qalyzer_privacy_settings WHERE tenant_id = ?").bind(tenantId).first() : null;
+    return json({
+      success: true,
+      data: row || {
+        tenant_id: tenantId,
+        mask_card: 1,
+        mask_aadhaar: 1,
+        mask_pan: 1,
+        mask_otp: 1,
+        mask_phone: 1,
+        mask_ssn: 1,
+        mute_audio_pii: 1,
+        retention_days: 90,
+        zero_retention_mode: 0,
+        sandbox_crm_mode: 0,
+        lms_auto_trigger: 1,
+      },
+    });
+  }
+  if (path === "/api/qalyzer/privacy" && request.method === "PUT") {
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_privacy_settings (tenant_id, mask_card, mask_aadhaar, mask_pan, mask_otp, mask_phone, mask_ssn, mute_audio_pii, retention_days, zero_retention_mode, sandbox_crm_mode, lms_auto_trigger, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(tenantId, body.mask_card ? 1 : 0, body.mask_aadhaar ? 1 : 0, body.mask_pan ? 1 : 0, body.mask_otp ? 1 : 0, body.mask_phone ? 1 : 0, body.mask_ssn ? 1 : 0, body.mute_audio_pii ? 1 : 0, Number(body.retention_days || 90), body.zero_retention_mode ? 1 : 0, body.sandbox_crm_mode ? 1 : 0, body.lms_auto_trigger ? 1 : 0)
+        .run();
+    }
+    return json({ success: true });
+  }
+
+  // 10. AI Setup & Go-Live Checklist
+  if (path === "/api/qalyzer/ai-setup" && request.method === "GET") {
+    const row = db ? await db.prepare("SELECT * FROM qalyzer_ai_setup WHERE tenant_id = ?").bind(tenantId).first() : null;
+    return json({
+      success: true,
+      data: row
+        ? { ...row, checklist: JSON.parse(row.checklist || "{}") }
+        : { tenant_id: tenantId, checklist: {}, scoring_mode: "ai_flagged", calibration_count: 0, calibration_agreement_pct: 0, go_live_enabled: 0 },
+    });
+  }
+  if (path === "/api/qalyzer/ai-setup" && request.method === "PUT") {
+    const checklist = body.checklist || {};
+    const doneCount = Object.values(checklist).filter(Boolean).length;
+    const calCount = Number(body.calibration_count || 0);
+    const calAgree = Number(body.calibration_agreement_pct || 0);
+    const canGoLive = doneCount >= 12 && calCount >= 30 && calAgree >= 85;
+    const goLive = body.go_live_enabled && canGoLive ? 1 : 0;
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_ai_setup (tenant_id, checklist, scoring_mode, calibration_count, calibration_agreement_pct, go_live_enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(tenantId, JSON.stringify(checklist), body.scoring_mode || "ai_flagged", calCount, calAgree, goLive)
+        .run();
+    }
+    return json({ success: true, data: { can_go_live: canGoLive, go_live_enabled: goLive } });
+  }
+
+  // 11. Platform Owner: Plans, Activity Log, Suggestions, Trust Centre
+  if (path === "/api/qalyzer/plans" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_plans ORDER BY plan_fee ASC").all()).results || [] : [];
+    if (rows.length === 0) {
+      return json({
+        success: true,
+        data: [
+          { id: "starter", name: "Starter", plan_fee: 19999, included_minutes: 5000, extra_minute_price: 4, included_seats: 10, extra_seat_price: 499, currency: "INR" },
+          { id: "growth", name: "Growth", plan_fee: 49999, included_minutes: 20000, extra_minute_price: 3, included_seats: 30, extra_seat_price: 399, currency: "INR" },
+          { id: "enterprise", name: "Enterprise", plan_fee: 119999, included_minutes: 60000, extra_minute_price: 2, included_seats: 100, extra_seat_price: 299, currency: "INR" },
+        ],
+      });
+    }
+    return json({ success: true, data: rows });
+  }
+  if (path === "/api/qalyzer/plans" && request.method === "PUT") {
+    const id = body.id || crypto.randomUUID();
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_plans (id, name, plan_fee, included_minutes, extra_minute_price, included_seats, extra_seat_price, currency, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(id, body.name || "Custom", Number(body.plan_fee || 0), Number(body.included_minutes || 0), Number(body.extra_minute_price || 0), Number(body.included_seats || 0), Number(body.extra_seat_price || 0), body.currency || "INR")
+        .run();
+    }
+    return json({ success: true });
+  }
+
+  if (path === "/api/qalyzer/activity-logs" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_activity_logs ORDER BY created_at DESC LIMIT 200").all()).results || [] : [];
+    return json({ success: true, data: rows });
+  }
+  if (path === "/api/qalyzer/activity-logs" && request.method === "POST") {
+    await logActivity(db, { ...body, ip_address: clientIp });
+    return json({ success: true }, 201);
+  }
+
+  if (path === "/api/qalyzer/suggestions" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_suggestions ORDER BY created_at DESC").all()).results || [] : [];
+    return json({ success: true, data: rows });
+  }
+  if (path === "/api/qalyzer/suggestions" && request.method === "POST") {
+    const id = body.id || crypto.randomUUID();
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_suggestions (id, client_id, submitted_by, title, category, description, status) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, tenantId, body.submitted_by || "Client User", body.title || "Suggestion", body.category || "Feature", body.description || "", body.status || "New")
+        .run();
+    }
+    return json({ success: true, data: { id } }, 201);
+  }
+
+  if (path === "/api/qalyzer/trust-centre" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_trust_items ORDER BY framework ASC").all()).results || [] : [];
+    if (rows.length === 0) {
+      return json({
+        success: true,
+        data: [
+          { id: "soc2", framework: "SOC 2 Type II", status: "In progress", auditor_report_issued: 0, notes: "Controls mapped; Type II observation window active." },
+          { id: "iso27001", framework: "ISO 27001", status: "In progress", auditor_report_issued: 0, notes: "ISMS documentation and pen-test scheduled." },
+          { id: "dpdp", framework: "DPDP Act 2023 (India)", status: "In progress", auditor_report_issued: 0, notes: "Consent, PII redaction, and Data Residency (India) enforced." },
+          { id: "gdpr", framework: "GDPR", status: "In progress", auditor_report_issued: 0, notes: "EU residency & zero-retention mode supported." },
+        ],
+      });
+    }
+    return json({ success: true, data: rows });
+  }
+  if (path === "/api/qalyzer/trust-centre" && request.method === "PUT") {
+    // Spec rule: Never mark an item Certified until an auditor has issued the report
+    if (body.status === "Certified" && !body.auditor_report_issued) {
+      return json({ success: false, message: "Cannot mark Certified until an independent auditor report is issued." }, 400);
+    }
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_trust_items (id, framework, status, auditor_report_issued, notes, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'))")
+        .bind(body.id || crypto.randomUUID(), body.framework, body.status || "In progress", body.auditor_report_issued ? 1 : 0, body.notes || "")
+        .run();
+    }
+    return json({ success: true });
+  }
+
+  // 12. Internal Sales CRM (Master Admin Only)
+  if (path === "/api/qalyzer/sales-crm/leads" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_crm_leads ORDER BY updated_at DESC").all()).results || [] : [];
+    return json({
+      success: true,
+      data: rows.map((r) => ({
+        ...r,
+        contract_checklist: JSON.parse(r.contract_checklist || "{}"),
+        pilot_checklist: JSON.parse(r.pilot_checklist || "{}"),
+      })),
+    });
+  }
+  if (path === "/api/qalyzer/sales-crm/leads" && request.method === "POST") {
+    const id = body.id || crypto.randomUUID();
+    const stageObj = CRM_PIPELINE_STAGES.find((s) => s.stage === body.stage) || CRM_PIPELINE_STAGES[0];
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_crm_leads (id, company, industry, website, location, contact_name, designation, business_email, phone, linkedin, agents_count, monthly_call_volume, current_qa_process, current_dialer, main_pain_point, lead_source, stage, win_probability, qualification, response_status, outreach_count, next_followup_at, next_followup_note, value_per_month, assigned_owner, qa_hiring_signal, renewal_date, lost_reason, contract_checklist, pilot_checklist, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(
+          id, body.company || "New Prospect", body.industry || "BPO / Contact Centre", body.website || "", body.location || "India",
+          body.contact_name || "", body.designation || "", body.business_email || "", body.phone || "", body.linkedin || "",
+          Number(body.agents_count || 0), Number(body.monthly_call_volume || 0), body.current_qa_process || "manual",
+          body.current_dialer || "", body.main_pain_point || "", body.lead_source || "Inbound", stageObj.stage, stageObj.probability,
+          body.qualification || "Unqualified", body.response_status || "Pending", Number(body.outreach_count || 0),
+          body.next_followup_at || "", body.next_followup_note || "", Number(body.value_per_month || 0), body.assigned_owner || "Master Admin",
+          body.qa_hiring_signal ? 1 : 0, body.renewal_date || "", body.lost_reason || "",
+          JSON.stringify(body.contract_checklist || {}), JSON.stringify(body.pilot_checklist || {})
+        )
+        .run();
+    }
+    return json({ success: true, data: { id } }, 201);
+  }
+  if (path === "/api/qalyzer/sales-crm/automations" && request.method === "GET") {
+    const rows = db ? (await db.prepare("SELECT * FROM qalyzer_crm_automation_rules").all()).results || [] : [];
+    return json({ success: true, data: rows.length ? rows : DEFAULT_CRM_AUTOMATIONS });
+  }
+  if (path === "/api/qalyzer/sales-crm/automations" && request.method === "PUT") {
+    if (db && body.rule_key) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_crm_automation_rules (id, rule_key, label, trigger_event, action_description, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))")
+        .bind(body.id || body.rule_key, body.rule_key, body.label || body.rule_key, body.trigger_event || body.rule_key, body.action_description || "", body.enabled ? 1 : 0)
+        .run();
+    }
+    return json({ success: true });
+  }
+
+  return json({ success: false, message: `Unknown Qalyzer endpoint: ${path}` }, 404);
+}

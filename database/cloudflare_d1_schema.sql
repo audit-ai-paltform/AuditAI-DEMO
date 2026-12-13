@@ -370,3 +370,264 @@ CREATE TABLE IF NOT EXISTS omnichannel_audits (
 );
 
 CREATE INDEX IF NOT EXISTS idx_d1_omni_tenant ON omnichannel_audits(tenant_id, channel, created_at DESC);
+
+
+-- ====================================================================
+-- QALYZER v2.0 — FULL SPECIFICATION TABLES (SECTIONS 2–10)
+-- ====================================================================
+
+-- 13. DB-Backed Roles, Permissions, Staff Access & Security Settings
+CREATE TABLE IF NOT EXISTS qalyzer_role_permissions (
+  role_key TEXT PRIMARY KEY,
+  role_label TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'own_client', -- 'all_clients' | 'assigned_clients' | 'own_team' | 'own_client'
+  permissions TEXT NOT NULL DEFAULT '{}', -- JSON map of permission booleans
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_staff_access (
+  id TEXT PRIMARY KEY,
+  user_email TEXT NOT NULL,
+  user_name TEXT,
+  role_key TEXT NOT NULL,
+  client_scope TEXT NOT NULL DEFAULT 'ALL', -- 'ALL' or JSON array of client IDs
+  team_name TEXT,
+  two_factor_enabled INTEGER DEFAULT 0,
+  ip_allow_list TEXT DEFAULT '',
+  session_timeout_minutes INTEGER DEFAULT 120,
+  failed_login_attempts INTEGER DEFAULT 0,
+  locked_until TEXT,
+  status TEXT NOT NULL DEFAULT 'ACTIVE',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 14. Versioned Scorecards
+CREATE TABLE IF NOT EXISTS qalyzer_scorecards (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  channel TEXT NOT NULL DEFAULT 'CALL', -- 'CALL' | 'CHAT' | 'EMAIL' | 'BOT'
+  language TEXT NOT NULL DEFAULT 'English',
+  campaign TEXT DEFAULT 'All',
+  current_version INTEGER NOT NULL DEFAULT 1,
+  parameters TEXT NOT NULL DEFAULT '[]', -- JSON array of {id, name, type:'yes_no'|'scale', max, weight, severity:'normal'|'critical'|'fatal', instruction}
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_scorecard_versions (
+  id TEXT PRIMARY KEY,
+  scorecard_id TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  parameters TEXT NOT NULL DEFAULT '[]',
+  apply_scope TEXT DEFAULT 'new_only', -- 'new_only' | 'all_past'
+  created_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 15. Human Re-Audits & AI Learning Loop Rules
+CREATE TABLE IF NOT EXISTS qalyzer_human_reaudits (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  audit_id TEXT NOT NULL,
+  channel TEXT NOT NULL DEFAULT 'CALL',
+  contact_driver TEXT,
+  language TEXT DEFAULT 'English',
+  parameter_name TEXT NOT NULL,
+  ai_score REAL,
+  human_score REAL,
+  human_feedback TEXT,
+  auditor_name TEXT,
+  self_corrected_count INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_learning_rules (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  parameter_name TEXT NOT NULL,
+  contact_driver TEXT,
+  channel TEXT DEFAULT 'CALL',
+  language TEXT DEFAULT 'English',
+  ai_score_pattern REAL,
+  target_score REAL,
+  worked_example TEXT NOT NULL,
+  created_by TEXT,
+  active INTEGER DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 16. Corrective Actions (RCA), Calibration Sessions & Coaching Plans
+CREATE TABLE IF NOT EXISTS qalyzer_corrective_actions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  root_cause TEXT NOT NULL, -- 'Agent skill gap' | 'SOP/script gap' | 'Product or billing defect' | 'Bot containment failure'
+  parameter_name TEXT,
+  owner_name TEXT,
+  action_summary TEXT NOT NULL,
+  what_was_said TEXT,
+  what_could_be_better TEXT,
+  status TEXT NOT NULL DEFAULT 'Open', -- 'Open' | 'In progress' | 'Done' | 'Verified'
+  auto_triggered INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_calibration_sessions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  call_id TEXT NOT NULL,
+  master_score REAL,
+  ai_score REAL,
+  rater_scores TEXT NOT NULL DEFAULT '[]', -- JSON array of {rater, score, parameters}
+  agreement_pct REAL DEFAULT 0,
+  spread REAL DEFAULT 0,
+  flagged_spread INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_coaching_plans (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  agent_id TEXT,
+  agent_name TEXT NOT NULL,
+  team_name TEXT,
+  quartile TEXT DEFAULT 'MQ', -- 'TQ' | 'MQ' | 'BQ'
+  areas_of_improvement TEXT DEFAULT '[]',
+  action_plan TEXT NOT NULL,
+  lms_course_assigned TEXT,
+  status TEXT NOT NULL DEFAULT 'Open', -- 'Open' | 'In progress' | 'Completed'
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 17. Live Whisper Logs, Privacy Vault & AI Setup Checklist
+CREATE TABLE IF NOT EXISTS qalyzer_whisper_logs (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  call_id TEXT,
+  agent_name TEXT,
+  trigger_type TEXT NOT NULL, -- 'churn_threat' | 'competitor_named' | 'mandatory_missed' | 'sentiment_drop' | 'escalation_risk'
+  nudge_text TEXT NOT NULL,
+  latency_ms INTEGER DEFAULT 280,
+  barge_in_sent INTEGER DEFAULT 0,
+  acted_on INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_privacy_settings (
+  tenant_id TEXT PRIMARY KEY,
+  mask_card INTEGER DEFAULT 1,
+  mask_aadhaar INTEGER DEFAULT 1,
+  mask_pan INTEGER DEFAULT 1,
+  mask_otp INTEGER DEFAULT 1,
+  mask_phone INTEGER DEFAULT 1,
+  mask_ssn INTEGER DEFAULT 1,
+  mute_audio_pii INTEGER DEFAULT 1,
+  retention_days INTEGER DEFAULT 90, -- 30 | 90 | 180 | 365
+  zero_retention_mode INTEGER DEFAULT 0,
+  sandbox_crm_mode INTEGER DEFAULT 0,
+  lms_auto_trigger INTEGER DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_ai_setup (
+  tenant_id TEXT PRIMARY KEY,
+  checklist TEXT NOT NULL DEFAULT '{}', -- JSON map of 12 required items
+  scoring_mode TEXT NOT NULL DEFAULT 'ai_flagged', -- 'ai_flagged' | 'ai_plus_10_random' | 'manual_only'
+  calibration_count INTEGER DEFAULT 0,
+  calibration_agreement_pct REAL DEFAULT 0,
+  go_live_enabled INTEGER DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 18. Platform Owner: Plans, Activity Log, Suggestions, Trust Centre & Internal Sales CRM
+CREATE TABLE IF NOT EXISTS qalyzer_plans (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  plan_fee REAL NOT NULL DEFAULT 0,
+  included_minutes INTEGER NOT NULL DEFAULT 0,
+  extra_minute_price REAL NOT NULL DEFAULT 0,
+  included_seats INTEGER NOT NULL DEFAULT 0,
+  extra_seat_price REAL NOT NULL DEFAULT 0,
+  currency TEXT NOT NULL DEFAULT 'INR',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_activity_logs (
+  id TEXT PRIMARY KEY,
+  actor_email TEXT NOT NULL,
+  actor_role TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target_client_id TEXT,
+  ip_address TEXT,
+  details TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_suggestions (
+  id TEXT PRIMARY KEY,
+  client_id TEXT,
+  submitted_by TEXT,
+  title TEXT NOT NULL,
+  category TEXT DEFAULT 'Feature',
+  description TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'New', -- 'New' | 'Reviewing' | 'Planned' | 'Shipped'
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_trust_items (
+  id TEXT PRIMARY KEY,
+  framework TEXT NOT NULL, -- 'SOC 2 Type II' | 'ISO 27001' | 'DPDP Act 2023' | 'GDPR'
+  status TEXT NOT NULL DEFAULT 'In progress', -- 'Not started' | 'In progress' | 'Certified'
+  auditor_report_issued INTEGER DEFAULT 0,
+  notes TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_crm_leads (
+  id TEXT PRIMARY KEY,
+  company TEXT NOT NULL,
+  industry TEXT,
+  website TEXT,
+  location TEXT,
+  contact_name TEXT,
+  designation TEXT,
+  business_email TEXT,
+  phone TEXT,
+  linkedin TEXT,
+  agents_count INTEGER DEFAULT 0,
+  monthly_call_volume INTEGER DEFAULT 0,
+  current_qa_process TEXT DEFAULT 'manual', -- 'manual' | 'automated' | 'hybrid'
+  current_dialer TEXT,
+  main_pain_point TEXT,
+  lead_source TEXT,
+  stage TEXT NOT NULL DEFAULT 'Lead generation',
+  win_probability INTEGER DEFAULT 3,
+  qualification TEXT DEFAULT 'Unqualified',
+  response_status TEXT DEFAULT 'Pending',
+  outreach_count INTEGER DEFAULT 0,
+  next_followup_at TEXT,
+  next_followup_note TEXT,
+  value_per_month REAL DEFAULT 0,
+  assigned_owner TEXT,
+  qa_hiring_signal INTEGER DEFAULT 0,
+  renewal_date TEXT,
+  lost_reason TEXT,
+  contract_checklist TEXT DEFAULT '{}', -- {nda, msa, dpa, order_form}
+  pilot_checklist TEXT DEFAULT '{}',    -- {agreement_85, team_trained, benefit_shown, report_shared}
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS qalyzer_crm_automation_rules (
+  id TEXT PRIMARY KEY,
+  rule_key TEXT NOT NULL UNIQUE,
+  label TEXT NOT NULL,
+  trigger_event TEXT NOT NULL,
+  action_description TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

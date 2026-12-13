@@ -376,3 +376,39 @@ export const userActivityApi = {
 };
 
 export const TENANT = TENANT_ID;
+
+
+/* ----------------- Qalyzer v2.0 Core Specification APIs ----------------- */
+export const qalyzerApi = {
+  getPermissions: () => get("/qalyzer/permissions"),
+  updatePermissions: (body) => put("/qalyzer/permissions", body),
+  getHumanReaudits: () => get("/qalyzer/human-reaudit"),
+  submitHumanReaudit: (body) => post("/qalyzer/human-reaudit", body),
+  getScorecards: () => get("/qalyzer/scorecards"),
+  saveScorecard: (body) => post("/qalyzer/scorecards", body),
+  generateZeroSop: (policy_text) => post("/qalyzer/zero-sop/generate", { policy_text }),
+  getCorrectiveActions: () => get("/qalyzer/corrective-actions"),
+  saveCorrectiveAction: (body) => post("/qalyzer/corrective-actions", body),
+  getCalibrations: () => get("/qalyzer/calibration"),
+  saveCalibration: (body) => post("/qalyzer/calibration", body),
+  getCoachingPlans: () => get("/qalyzer/coaching"),
+  saveCoachingPlan: (body) => post("/qalyzer/coaching", body),
+  getWhispers: () => get("/qalyzer/whispers"),
+  saveWhisper: (body) => post("/qalyzer/whispers", body),
+  getPrivacySettings: () => get("/qalyzer/privacy"),
+  savePrivacySettings: (body) => put("/qalyzer/privacy", body),
+  getAiSetup: () => get("/qalyzer/ai-setup"),
+  saveAiSetup: (body) => put("/qalyzer/ai-setup", body),
+  getPlans: () => get("/qalyzer/plans"),
+  savePlan: (body) => put("/qalyzer/plans", body),
+  getActivityLogs: () => get("/qalyzer/activity-logs"),
+  logActivity: (body) => post("/qalyzer/activity-logs", body),
+  getSuggestions: () => get("/qalyzer/suggestions"),
+  saveSuggestion: (body) => post("/qalyzer/suggestions", body),
+  getTrustCentre: () => get("/qalyzer/trust-centre"),
+  saveTrustItem: (body) => put("/qalyzer/trust-centre", body),
+  getCrmLeads: () => get("/qalyzer/sales-crm/leads"),
+  saveCrmLead: (body) => post("/qalyzer/sales-crm/leads", body),
+  getCrmAutomations: () => get("/qalyzer/sales-crm/automations"),
+  saveCrmAutomation: (body) => put("/qalyzer/sales-crm/automations", body),
+};

@@ -1,4 +1,5 @@
-// AuditAI Enterprise Edge Worker — Serves SPA Assets + Full Edge API (Cloudflare D1 + R2 + Supabase Auth + PayU SHA-512 + Email Studio)
+// Qalyzer Enterprise Edge Worker — Serves SPA Assets + Full Edge API (Cloudflare D1 + R2 + OpenRouter + Qalyzer Engines)
+import { handleQalyzerApi, computeQalyzerAuditScore, verifyEvidenceInTranscript, redactPiiText, logActivity, ensureQalyzerTables } from "./qalyzer-engines.js";
 
 const SEEDED_USERS = {
   "admin@auditai.io": {
@@ -859,6 +860,12 @@ async function handleEdgeApi(request, env, url) {
     } catch {}
   }
 
+  if (path.startsWith("/api/qalyzer/")) {
+    const qTenantId = request.headers.get("x-tenant-id") || env.VITE_TENANT_ID || "00000000-0000-0000-0000-000000000001";
+    const qRes = await handleQalyzerApi(request, url, path, body, env, json, qTenantId);
+    if (qRes) return qRes;
+  }
+
   // 1. Auth Login
   if (path === "/api/auth/login" && request.method === "POST") {
     const email = (body.email || "").trim().toLowerCase();
@@ -866,12 +873,34 @@ async function handleEdgeApi(request, env, url) {
     const seeded = SEEDED_USERS[email];
     const d1Users = await getGovernanceUsers(env);
     const d1User = d1Users.find((u) => u.email.toLowerCase() === email);
+    const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
+
+    if (env.DB) {
+      await ensureQalyzerTables(env.DB);
+      const staffRow = await env.DB.prepare("SELECT * FROM qalyzer_staff_access WHERE lower(user_email) = ?").bind(email).first();
+      if (staffRow && Number(staffRow.failed_login_attempts || 0) >= 5) {
+        return json({ success: false, message: "Account locked after 5 wrong password attempts. Contact Master Admin." }, 423);
+      }
+    }
 
     if (!seeded || seeded.pass !== password) {
+      if (env.DB) {
+        const existingStaff = await env.DB.prepare("SELECT * FROM qalyzer_staff_access WHERE lower(user_email) = ?").bind(email).first();
+        if (existingStaff) {
+          await env.DB.prepare("UPDATE qalyzer_staff_access SET failed_login_attempts = failed_login_attempts + 1, updated_at = datetime('now') WHERE id = ?").bind(existingStaff.id).run();
+        } else {
+          await env.DB.prepare("INSERT INTO qalyzer_staff_access (id, user_email, role_key, failed_login_attempts) VALUES (?, ?, ?, 1)").bind(crypto.randomUUID(), email, "viewer").run();
+        }
+        await logActivity(env.DB, { actor_email: email || "unknown", actor_role: "anonymous", action: "LOGIN_FAILED", ip_address: clientIp, details: "Invalid credentials" });
+      }
       return json({ success: false, message: "Invalid email or password" }, 401);
     }
     if (d1User && d1User.status !== "ACTIVE") {
       return json({ success: false, message: "Account access has been revoked by Super Admin." }, 403);
+    }
+    if (env.DB) {
+      await env.DB.prepare("UPDATE qalyzer_staff_access SET failed_login_attempts = 0, updated_at = datetime('now') WHERE lower(user_email) = ?").bind(email).run();
+      await logActivity(env.DB, { actor_email: email, actor_role: d1User?.role || seeded.role, action: "LOGIN_SUCCESS", target_client_id: seeded.tenant_id, ip_address: clientIp, details: "Signed in to Qalyzer" });
     }
 
     const effectiveRole = d1User?.role || seeded.role;

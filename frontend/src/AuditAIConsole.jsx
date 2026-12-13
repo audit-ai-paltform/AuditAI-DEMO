@@ -42,6 +42,31 @@ import AdminEmailConfigModule from "./components/AdminEmailConfigModule";
 import AdminTeamEditorModule from "./components/AdminTeamEditorModule";
 import AdminUserActivityModule from "./components/AdminUserActivityModule";
 import AskAuditAIChatbot from "./components/AskAuditAIChatbot";
+import {
+  ContactDriversPage,
+  FcrEnginePage,
+  RcaCorrectiveActionPage,
+  SevenQcToolsPage,
+  AcptQuartilesPage,
+  IssuePnlPage,
+} from "./components/qalyzer/QalyzerAnalyticsPages";
+import {
+  HumanReauditQueuePage,
+  ChannelsPage,
+  CoachingPage,
+  CalibrationPage,
+  ReportsPage,
+  ComplianceConsentPage,
+} from "./components/qalyzer/QalyzerQaOpsPages";
+import {
+  LiveWhisperPage,
+  ZeroSopStudioPage,
+  PrivacyVaultPage,
+  ScorecardsPage,
+  DataFeedsConnectorsPage,
+  AiSetupPage,
+} from "./components/qalyzer/QalyzerPlatformPages";
+import { PlatformOwnerHub } from "./components/qalyzer/QalyzerOwnerPages";
 
 /* ---------------------------------------------------------------- */
 /*  Design tokens — Qalyzer Dark Navy & Indigo/Cyan Suite           */
@@ -880,25 +905,52 @@ function CriticalAlertsPage({ calls, goTo }) {
 const DASHBOARD_NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", group: "Dashboard & Analytics", Icon: LayoutDashboard },
   { id: "scores", label: "Call Scores", group: "Dashboard & Analytics", Icon: ListChecks },
+  { id: "contact_drivers", label: "Contact Drivers", group: "Dashboard & Analytics", Icon: TrendingUp },
+  { id: "fcr_engine", label: "FCR Engine", group: "Dashboard & Analytics", Icon: RotateCw },
+  { id: "rca_ca", label: "RCA & Corrective Action", group: "Dashboard & Analytics", Icon: AlertCircle },
+  { id: "seven_qc", label: "7 QC Tools", group: "Dashboard & Analytics", Icon: Grid3x3 },
+  { id: "acpt_quartiles", label: "ACPT & Quartiles", group: "Dashboard & Analytics", Icon: UserCheck },
+  { id: "issue_pnl", label: "Revenue at Risk (P&L)", group: "Dashboard & Analytics", Icon: CreditCard },
 ];
 
 const OPERATIONS_NAV_ITEMS = [
-  { id: "agents", label: "Agent Mapping", group: "Operations & Configuration", Icon: Users },
-  { id: "transcripts", label: "Call Transcripts", group: "Operations & Configuration", Icon: Mic },
-  { id: "chat_email_audit", label: "Chat & Email Audit", group: "Operations & Configuration", Icon: MessageSquare },
+  { id: "agents", label: "Agent Mapping", group: "QA Operations & Channels", Icon: Users },
+  { id: "transcripts", label: "Call Transcripts", group: "QA Operations & Channels", Icon: Mic },
+  { id: "human_reaudit", label: "Human Re-Audit Queue", group: "QA Operations & Channels", Icon: ClipboardCheck },
+  { id: "channels", label: "Channels (Call/Chat/Email/Bot)", group: "QA Operations & Channels", Icon: Globe },
+  { id: "chat_email_audit", label: "Chat & Email Audit", group: "QA Operations & Channels", Icon: MessageSquare },
+  { id: "coaching", label: "Coaching", group: "QA Operations & Channels", Icon: BookOpen },
+  { id: "calibration", label: "Calibration", group: "QA Operations & Channels", Icon: SlidersHorizontal },
+  { id: "reports", label: "Reports", group: "QA Operations & Channels", Icon: FileSpreadsheet },
+  { id: "compliance_consent", label: "Compliance & Consent", group: "QA Operations & Channels", Icon: Shield },
 ];
 
-const OPTIONAL_ALERTS_ITEM = { id: "alerts", label: "Critical Alerts", group: "Operations & Configuration", Icon: AlertTriangle };
+const STUDIO_NAV_ITEMS = [
+  { id: "live_whisper", label: "Live Agent Whisper", group: "AI Studio & Governance", Icon: Radio },
+  { id: "zero_sop", label: "Zero-SOP Studio", group: "AI Studio & Governance", Icon: Sparkles },
+  { id: "privacy_vault", label: "Privacy Vault", group: "AI Studio & Governance", Icon: Lock },
+  { id: "scorecards", label: "Scorecards", group: "AI Studio & Governance", Icon: FileText },
+  { id: "connectors", label: "Data Feeds & Connectors", group: "AI Studio & Governance", Icon: Server },
+  { id: "ai_setup", label: "AI Setup & Go-Live", group: "AI Studio & Governance", Icon: CheckCircle2 },
+];
 
-function navGroupsFor(_setupState, _userRole = "super_admin", _roleFeaturesMap = null, _companyModules = null, criticalAlertsEnabled = false) {
-  const opsItems = criticalAlertsEnabled
-    ? [...OPERATIONS_NAV_ITEMS, OPTIONAL_ALERTS_ITEM]
-    : OPERATIONS_NAV_ITEMS;
+const OPTIONAL_ALERTS_ITEM = { id: "alerts", label: "Critical Alerts", group: "AI Studio & Governance", Icon: AlertTriangle };
 
-  return [
+function navGroupsFor(_setupState, userRole = "super_admin", _roleFeaturesMap = null, _companyModules = null, criticalAlertsEnabled = false) {
+  const studioItems = criticalAlertsEnabled ? [...STUDIO_NAV_ITEMS, OPTIONAL_ALERTS_ITEM] : STUDIO_NAV_ITEMS;
+  const groups = [
     { title: "Dashboard & Analytics", items: DASHBOARD_NAV_ITEMS },
-    { title: "Operations & Configuration", items: opsItems },
+    { title: "QA Operations & Channels", items: OPERATIONS_NAV_ITEMS },
+    { title: "AI Studio & Governance", items: studioItems },
   ];
+  const r = String(userRole || "").toLowerCase();
+  if (["master_admin", "super_admin", "admin", "account_manager", "support"].includes(r)) {
+    groups.push({
+      title: "Platform Owner",
+      items: [{ id: "platform_owner", label: "Platform Owner Hub", group: "Platform Owner", Icon: ShieldAlert }],
+    });
+  }
+  return groups;
 }
 
 /* Real recording duration only. An unknown duration returns 0 so the call is
@@ -6548,12 +6600,31 @@ export default function AuditAIConsole() {
   }
 
   const VIEW_META = {
-    dashboard: { group: "Dashboard & Trends", title: "Dashboard", subtitle: "100% audit coverage, weekly score trends, CSAT signals, and call list" },
-    scores: { group: "Dashboard & Trends", title: "Call Scores", subtitle: "AI score with parameter breakdown and calibration signals" },
-    agents: { group: "Operations & Configuration", title: "Agent Mapping", subtitle: "Agent roster, employee codes, and performance governance" },
-    transcripts: { group: "Operations & Configuration", title: "Call Transcripts", subtitle: "Dialogue review, speaker-labelled transcript, audio playback, and Manual Re-Audit" },
-    chat_email_audit: { group: "Operations & Configuration", title: "Chat & Email Audit", subtitle: "AI (OpenRouter) and Manual Human QA audits for Chat & Email interactions" },
-    alerts: { group: "Operations & Configuration", title: "Critical Alerts", subtitle: "Optional AI-detected quality signals and flag review" },
+    dashboard: { group: "Dashboard & Analytics", title: "Dashboard", subtitle: "100% audit coverage, weekly score trends, CSAT signals, and call list" },
+    scores: { group: "Dashboard & Analytics", title: "Call Scores", subtitle: "AI score with parameter breakdown and calibration signals" },
+    contact_drivers: { group: "Dashboard & Analytics", title: "Contact Drivers & Dispositions", subtitle: "Pareto volume, dispositions, CSAT/AHT by driver, and major problems" },
+    fcr_engine: { group: "Dashboard & Analytics", title: "FCR Engine", subtitle: "First contact resolution & repeat contact tracking (24h/48h/72h/7d)" },
+    rca_ca: { group: "Dashboard & Analytics", title: "RCA & Corrective Action", subtitle: "Root cause taxonomy, passing wording, and mandatory >25% CA workflow" },
+    seven_qc: { group: "Dashboard & Analytics", title: "7 QC Tools", subtitle: "Pareto, Fishbone, Histogram, Check Sheet, Control Chart (±2σ), Scatter & Stratification" },
+    acpt_quartiles: { group: "Dashboard & Analytics", title: "ACPT & Quartiles", subtitle: "Error ownership fair score and 3-month TQ / MQ / BQ ranking" },
+    issue_pnl: { group: "Dashboard & Analytics", title: "Revenue at Risk (Issue P&L)", subtitle: "Handling cost, repeat rework cost, and churn revenue at risk" },
+    agents: { group: "QA Operations & Channels", title: "Agent Mapping", subtitle: "Agent roster, employee codes, CSV import, and performance governance" },
+    transcripts: { group: "QA Operations & Channels", title: "Call Transcripts", subtitle: "Dialogue review, speaker-labelled transcript, audio playback, and Manual Re-Audit" },
+    human_reaudit: { group: "QA Operations & Channels", title: "Human Re-Audit Queue", subtitle: "Low-confidence (<0.7), fatal, and 9% sample queue + AI learning loop" },
+    channels: { group: "QA Operations & Channels", title: "Channels (Call, Chat, Email & Bot)", subtitle: "Channel-specific scorecards, transcripts, and SLA measures" },
+    chat_email_audit: { group: "QA Operations & Channels", title: "Chat & Email Audit", subtitle: "AI (OpenRouter) and Manual Human QA audits for Chat & Email interactions" },
+    coaching: { group: "QA Operations & Channels", title: "Coaching", subtitle: "Team AOIs, coaching action plans, and LMS micro-courses" },
+    calibration: { group: "QA Operations & Channels", title: "Calibration", subtitle: "Multi-rater & AI vs Master score agreement (≥85% target)" },
+    reports: { group: "QA Operations & Channels", title: "Reports", subtitle: "Daily, weekly, monthly, quarterly, 6-month, and 1-year CSV reports" },
+    compliance_consent: { group: "QA Operations & Channels", title: "Compliance & Consent", subtitle: "Five automated compliance checks and regional legal guidance" },
+    live_whisper: { group: "AI Studio & Governance", title: "Live Agent Whisper", subtitle: "Real-time <450ms nudges and supervisor barge-in alerts" },
+    zero_sop: { group: "AI Studio & Governance", title: "Zero-SOP Studio", subtitle: "Auto-build weighted scorecards from raw policy text" },
+    privacy_vault: { group: "AI Studio & Governance", title: "Privacy Vault", subtitle: "PII masking, audio muting, retention, zero-retention, and LMS triggers" },
+    scorecards: { group: "AI Studio & Governance", title: "Scorecards", subtitle: "Versioned scorecard builder with weights and severity levels" },
+    connectors: { group: "AI Studio & Governance", title: "Data Feeds & Connectors", subtitle: "Phase 1 India & Phase 2 Global connectors + webhooks/SFTP/S3" },
+    ai_setup: { group: "AI Studio & Governance", title: "AI Setup & Go-Live Gate", subtitle: "12-item setup checklist and ≥85% calibration Go-Live gate" },
+    alerts: { group: "AI Studio & Governance", title: "Critical Alerts", subtitle: "Optional AI-detected quality signals and flag review" },
+    platform_owner: { group: "Platform Owner", title: "Platform Owner Hub", subtitle: "Clients, Plans & Billing, DB-backed RBAC, Activity Log, Trust Centre & Sales CRM" },
   };
   const currentMeta = VIEW_META[tab] || VIEW_META.dashboard;
 
@@ -6794,8 +6865,32 @@ export default function AuditAIConsole() {
                   />
                 )}
                 {tab === "scores" && <CallScores calls={calls} loading={loading} onOpenCoaching={(c) => setCoachingCall(c)} />}
+                {tab === "contact_drivers" && <ContactDriversPage calls={calls} />}
+                {tab === "fcr_engine" && <FcrEnginePage calls={calls} />}
+                {tab === "rca_ca" && <RcaCorrectiveActionPage calls={calls} />}
+                {tab === "seven_qc" && <SevenQcToolsPage calls={calls} />}
+                {tab === "acpt_quartiles" && <AcptQuartilesPage calls={calls} agents={agents} />}
+                {tab === "issue_pnl" && <IssuePnlPage calls={calls} />}
+                {tab === "human_reaudit" && <HumanReauditQueuePage calls={calls} onRefresh={loadData} />}
+                {tab === "channels" && <ChannelsPage calls={calls} />}
                 {tab === "chat_email_audit" && <OmnichannelChatEmailAudit currentUser={currentUser} />}
+                {tab === "coaching" && <CoachingPage agents={agents} />}
+                {tab === "calibration" && <CalibrationPage calls={calls} />}
+                {tab === "reports" && <ReportsPage calls={calls} />}
+                {tab === "compliance_consent" && <ComplianceConsentPage calls={calls} />}
+                {tab === "live_whisper" && <LiveWhisperPage />}
+                {tab === "zero_sop" && <ZeroSopStudioPage />}
+                {tab === "privacy_vault" && <PrivacyVaultPage />}
+                {tab === "scorecards" && <ScorecardsPage />}
+                {tab === "connectors" && <DataFeedsConnectorsPage />}
+                {tab === "ai_setup" && <AiSetupPage />}
                 {tab === "alerts" && criticalAlertsEnabled && <CriticalAlertsPage calls={calls} goTo={goTo} />}
+                {tab === "platform_owner" && (
+                  <PlatformOwnerHub
+                    currentUser={currentUser}
+                    onOpenClientAsSupport={() => setTab("dashboard")}
+                  />
+                )}
               </div>
             </div>
           </div>
