@@ -2793,7 +2793,7 @@ function CallScores({ calls, loading, onOpenCoaching }) {
       <div>
         <div style={{ color: C.text, fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 20, fontWeight: 700 }}>Call Scores</div>
         <div style={{ color: C.muted, fontSize: 12.5, fontFamily: "'DM Sans', sans-serif", marginTop: 2 }}>
-          Click a call row to view the full Score &amp; Parameter Report · Double-click to view the Call Transcript.
+          Click a call record to view the normal Score Report · Double-click the displayed Score to view the complete Call Record, Audio Recording, Transcript &amp; Score.
         </div>
       </div>
 
@@ -2843,35 +2843,105 @@ function CallScores({ calls, loading, onOpenCoaching }) {
                       <td style={{ padding: "9px 14px", color: C.text, fontSize: 13 }}>{c.agent || c.agent_id}</td>
                       <td style={{ padding: "9px 14px", color: C.muted, fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace" }}>{c.date}</td>
                       <td style={{ padding: "9px 14px", color: C.muted, fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace" }}>{c.duration}</td>
-                      <td style={{ padding: "9px 14px", color: C.text, fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>{typeof c.score === "number" ? `${c.score}%` : "—"}</td>
+                      <td
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          setExpanded(c.id);
+                          setExpandMode("transcript");
+                        }}
+                        title="Double-click score for full call record, audio recording & transcript"
+                        style={{ padding: "9px 14px", color: C.teal, fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, textDecoration: "underline dotted", cursor: "pointer" }}
+                      >
+                        {typeof c.score === "number" ? `${c.score}%` : "—"}
+                      </td>
                       <td style={{ padding: "9px 14px" }}><StatusBadge status={c.status} /></td>
                     </tr>
                     {expanded === c.id && (
                       <tr>
                         <td colSpan={7} style={{ padding: "16px", background: C.panel2 }}>
                           {expandMode === "transcript" ? (
-                            <>
-                              <div style={{ color: C.white, fontSize: 13, fontWeight: 600, marginBottom: 10 }}>Call Transcript</div>
-                              {(c.transcript && c.transcript.length > 0) ? (
-                                <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 360, overflowY: "auto" }}>
-                                  {c.transcript.map((turn, idx) => {
-                                    const spk = turn.speaker || turn.spk || "Speaker";
-                                    return (
-                                      <div key={idx} style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 8, padding: "10px 12px" }}>
-                                        <div style={{ color: spk === "Agent" ? C.teal : C.faint, fontSize: 11, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, marginBottom: 4 }}>
-                                          {spk}
+                            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                              {/* 1. Complete Call Record Header + Score */}
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px" }}>
+                                <div>
+                                  <div style={{ color: C.teal, fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>COMPLETE CALL RECORD &amp; TRANSCRIPT</div>
+                                  <div style={{ color: C.white, fontSize: 14, fontWeight: 700, marginTop: 2 }}>
+                                    Call {c.id} · Agent: {c.agent || c.agent_id}
+                                  </div>
+                                  <div style={{ color: C.faint, fontSize: 11.5, fontFamily: "'JetBrains Mono', monospace", marginTop: 2 }}>
+                                    Date: {c.date} · Duration: {c.duration} · Status: {c.status}
+                                  </div>
+                                </div>
+                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                  <span style={{ background: C.indigoSoft, border: `1px solid ${C.indigo}55`, color: C.white, borderRadius: 8, padding: "6px 12px", fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: 700 }}>
+                                    Score: {typeof c.score === "number" ? `${c.score}%` : "—"}
+                                  </span>
+                                  {onOpenCoaching && (
+                                    <button
+                                      onClick={(e) => { e.stopPropagation(); onOpenCoaching(c); }}
+                                      style={{ background: C.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                                    >
+                                      Coaching
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* 2. Direct Call Recording Audio Player */}
+                              <div style={{ background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "10px 14px" }}>
+                                <div style={{ color: C.muted, fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>Call Recording Audio</div>
+                                <audio
+                                  controls
+                                  preload="auto"
+                                  src={c.audio_url || c.recording_path || TEST_RECORDING_URL}
+                                  style={{ width: "100%", height: 36, borderRadius: 6 }}
+                                />
+                              </div>
+
+                              {/* 3. Side-by-Side Transcript + Parameter Scores */}
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14, alignItems: "start" }}>
+                                <div>
+                                  <div style={{ color: C.white, fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Complete Call Transcript</div>
+                                  {(c.transcript && c.transcript.length > 0) ? (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 360, overflowY: "auto" }}>
+                                      {c.transcript.map((turn, idx) => {
+                                        const spk = turn.speaker || turn.spk || "Speaker";
+                                        const isDeadAir = turn.dead_air || /\[dead air\]|\[silence\]/i.test(turn.text || turn.t || "");
+                                        return (
+                                          <div key={idx} style={{ background: isDeadAir ? "rgba(100,116,139,0.2)" : C.panel, border: `1px solid ${C.border}`, borderRadius: 8, padding: "9px 12px" }}>
+                                            <div style={{ color: spk === "Agent" ? C.teal : C.faint, fontSize: 11, fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, marginBottom: 4 }}>
+                                              {spk} {turn.time || turn.timestamp ? `· ${turn.time || turn.timestamp}` : ""}
+                                            </div>
+                                            <div style={{ color: isDeadAir ? C.faint : C.text, fontSize: 12.5, lineHeight: 1.5 }}>{turn.text || turn.t}</div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <div style={{ color: C.faint, fontSize: 12.5, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 8, padding: 12 }}>
+                                      No transcript available for this call yet.
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div>
+                                  <div style={{ color: C.white, fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Score &amp; Parameter Breakdown</div>
+                                  <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, maxHeight: 360, overflowY: "auto" }}>
+                                    {(c.parameter_scores || c.paramScores || []).map((p, idx) => (
+                                      <div key={idx} style={{ background: C.panel, padding: "9px 12px", borderRadius: 8, border: `1px solid ${C.borderSoft}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <div>
+                                          <div style={{ color: C.white, fontSize: 12, fontWeight: 600 }}>{p.name}</div>
+                                          {p.reason && <div style={{ color: C.faint, fontSize: 11, marginTop: 2 }}>{p.reason}</div>}
                                         </div>
-                                        <div style={{ color: C.text, fontSize: 13, lineHeight: 1.55 }}>{turn.text || turn.t}</div>
+                                        <div style={{ color: (p.score ?? 0) >= 80 ? C.green : (p.score ?? 0) >= 60 ? C.amber : C.red, fontSize: 13.5, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>
+                                          {p.score ?? 0}%
+                                        </div>
                                       </div>
-                                    );
-                                  })}
+                                    ))}
+                                  </div>
                                 </div>
-                              ) : (
-                                <div style={{ color: C.faint, fontSize: 12.5, background: C.panel, border: `1px solid ${C.border}`, borderRadius: 8, padding: 12 }}>
-                                  No transcript available for this call yet.
-                                </div>
-                              )}
-                            </>
+                              </div>
+                            </div>
                           ) : (
                             <>
                               {/* Predictive CSAT & Sentiment Progression Banner */}
