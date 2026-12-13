@@ -1,2149 +1,1162 @@
 import React, { useState, useEffect } from "react";
 import {
-  Sparkles, TrendingUp, Search, BookOpen, Shield, Smile, CreditCard,
-  CheckCircle2, ArrowRight, ChevronDown, ChevronUp, Mail, Phone, MapPin,
-  Clock, Users, FileText, Lock, ShieldCheck, Check, AlertCircle, ExternalLink,
-  MessageSquare, Star, ArrowUpRight, LogIn, UserCheck, RefreshCw, X,
-  Sliders, Award, Zap, Cpu, Database, Activity, DollarSign, Calculator,
-  Layers, CheckSquare, Eye, CornerDownRight, Play, HelpCircle, Headphones,
-  Radio, FileCheck
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Check,
 } from "lucide-react";
-import { homeCmsApi, teamAdminApi, billingApi, emailAdminApi } from "../lib/api";
+
+const SLIDES = [
+  {
+    eyebrow: "01 · End-to-End QA",
+    title: "Zero Manual QA Across Call, Chat, Bot & Email",
+    desc: "Audit 100% of interactions automatically with language segregation, FCR tracking, and real-time coaching alerts.",
+    metrics: [
+      { value: "100%", label: "Coverage" },
+      { value: "4", label: "Channels" },
+      { value: "3+", label: "Languages" },
+    ],
+  },
+  {
+    eyebrow: "02 · Product to SOP & Script",
+    title: "Upload Product Rules to Build Parameters & Scripts",
+    desc: "Turn product documents and business goals into weighted QA parameters, call scripts, and objection playbooks.",
+    metrics: [
+      { value: "100%", label: "Weighted Rubric" },
+      { value: "4", label: "Channel Scripts" },
+      { value: "v2.4", label: "SOP Versioning" },
+    ],
+  },
+  {
+    eyebrow: "03 · QA Lead & Manager Intelligence",
+    title: "RCA, Re-Auditing, Agent Tiers, PIP & Training",
+    desc: "Diagnose root causes, run re-audits, classify Top/Core/Less/Lower performers, flag PIPs, and assign training.",
+    metrics: [
+      { value: "RCA", label: "Cluster Engine" },
+      { value: "4 Tiers", label: "Agent Grouping" },
+      { value: "+18.5%", label: "Re-Audit Lift" },
+    ],
+  },
+  {
+    eyebrow: "04 · Reports & Trends",
+    title: "Agent, Quality, Score Value, Email & Chat Reports",
+    desc: "Track multi-week trends, CSAT impact, and dedicated role and channel reports from a single workspace.",
+    metrics: [
+      { value: "6,420", label: "Audited Monthly" },
+      { value: "85.8", label: "Avg Score" },
+      { value: "79.4%", label: "FCR Rate" },
+    ],
+  },
+];
+
+const CHANNEL_PREVIEWS = {
+  Call: {
+    meta: "English (EN) · Call #5091",
+    score: "Score 67 / 100",
+    status: "FCR Unresolved",
+    statusColor: "#f87171",
+    cta: "Inspect in Call Suite",
+    targetTab: "transcripts",
+    inputLabel: "Customer Input",
+    inputText: "I've been with you for 2 years—why wasn't my annual renewal discount applied?",
+    responseLabel: "Original Call Response",
+    responseText: "System didn't apply it automatically, so there's nothing I can do today.",
+    flagText: "-18 pts · Missed customer tenure recognition & priority credit workflow",
+    betterText: '"I value your 2 years with us—let me log a priority billing adjustment right now and confirm the exact credit timeline on your invoice."',
+  },
+  Chat: {
+    meta: "Hindi / Hinglish (HI) · Chat #8820",
+    score: "Score 89 / 100",
+    status: "FCR Resolved",
+    statusColor: "#34d399",
+    cta: "Inspect in Chat Suite",
+    targetTab: "transcripts",
+    inputLabel: "Customer Input",
+    inputText: "Kya hum calls, chats, aur emails ko Hindi aur English dono mein audit kar sakte hain?",
+    responseLabel: "Original Chat Response",
+    responseText: "Yes, Qalyzer segregates languages automatically and generates separate channel and agent reports.",
+    flagText: "-6 pts · Missed confirming 200-ticket pilot batch timeline",
+    betterText: '"Haan bilkul—Qalyzer English aur Hindi queues ko alag segregate karke reports generate karta hai. Hum 200-ticket pilot batch se start kar sakte hain."',
+  },
+  Bot: {
+    meta: "Tamil (TA) · Bot #3104",
+    score: "Score 71 / 100",
+    status: "Loop Escalated",
+    statusColor: "#fcd34d",
+    cta: "Inspect in Bot Suite",
+    targetTab: "transcripts",
+    inputLabel: "Customer Input",
+    inputText: "Ennudaiya ticket status enna? (Status of my support ticket?)",
+    responseLabel: "Original Bot Response",
+    responseText: "Bot: Please choose 1 for sales or 2 for support. (Repeated twice)",
+    flagText: "-19 pts · Bot loop on Tamil free-text inquiry; delayed specialist handoff",
+    betterText: "Automated Rule: Escalate immediately on turn-2 mismatch to Tamil specialist queue with pre-attached conversation context.",
+  },
+  Email: {
+    meta: "English (EN) · Email #4412",
+    score: "Score 88 / 100",
+    status: "SLA Compliant",
+    statusColor: "#34d399",
+    cta: "Inspect in Email Suite",
+    targetTab: "scores",
+    inputLabel: "Customer Input",
+    inputText: "When will my prorated annual downgrade refund reach my card?",
+    responseLabel: "Original Email Response",
+    responseText: "Your refund request has been submitted and will be processed shortly.",
+    flagText: "-12 pts · Omitted exact 3–5 business day credit window & reference ID",
+    betterText: '"Your prorated refund of ₹142.00 has been initiated under our 14-day policy and will reflect within 3–5 business days (Ref #RF-2094)."',
+  },
+};
+
+const WORKFLOW_CARDS = [
+  {
+    num: "01.",
+    title: "Product & SOP Ingestion Studio",
+    desc: "Upload product offers, refund windows, and escalation policies to generate 100%-weighted QA rubrics, channel scripts, and objection rebuttals.",
+    cta: "Open Studio",
+    targetTab: "dashboard",
+  },
+  {
+    num: "02.",
+    title: "Multilingual Audit & Transcript Diagnostics",
+    desc: "Segregate English, Hindi/Hinglish, and Tamil queues automatically across Call, Chat, Bot, and Email with turn-by-turn deduction notes.",
+    cta: "Inspect Transcripts",
+    targetTab: "transcripts",
+  },
+  {
+    num: "03.",
+    title: "Agent Tiering, PIP Governance & Dedicated Reports",
+    desc: "Classify Top, Core, Less, and Lower performers, manage 14-day PIP reviews and training topics, and export Score Value, Email, and Chat/Bot views.",
+    cta: "View Agent Report",
+    targetTab: "agents",
+  },
+];
+
+const PLANS = [
+  {
+    id: "Pilot Batch",
+    eyebrow: "For evaluation teams",
+    name: "Pilot Batch",
+    price: "₹0",
+    sub: "14-day historical audit pilot",
+    specs: [
+      ["Audit Volume", "200 interactions"],
+      ["Channels", "Up to 2 (Call / Chat)"],
+      ["Languages", "EN + 1 regional queue"],
+      ["Deliverables", "RCA + Score Value readout"],
+    ],
+  },
+  {
+    id: "Growth QA",
+    eyebrow: "For scaling operations",
+    name: "Growth QA",
+    price: "₹1,490",
+    sub: "Per month · 14-day refund window",
+    specs: [
+      ["Audit Volume", "10,000 interactions / mo"],
+      ["Channels", "All 4 (Call, Chat, Bot, Email)"],
+      ["Languages", "EN, HI, TA segregated"],
+      ["Deliverables", "SOP Studio, PIP & Re-Audits"],
+    ],
+  },
+  {
+    id: "Enterprise Suite",
+    eyebrow: "For multi-site QA centers",
+    name: "Enterprise Suite",
+    price: "Custom",
+    sub: "Annual agreement · Zero setup fee",
+    specs: [
+      ["Audit Volume", "100,000+ interactions / mo"],
+      ["Channels", "All 4 + custom CRM webhooks"],
+      ["Languages", "Unlimited custom queues"],
+      ["Deliverables", "Dedicated AI-human calibration"],
+    ],
+  },
+];
+
+const BUBBLES = [
+  { size: 120, left: "8%", duration: "22s", delay: "0s" },
+  { size: 70, left: "24%", duration: "18s", delay: "3s" },
+  { size: 150, left: "48%", duration: "26s", delay: "1s" },
+  { size: 90, left: "72%", duration: "20s", delay: "5s" },
+  { size: 60, left: "88%", duration: "16s", delay: "2s" },
+  { size: 110, left: "60%", duration: "24s", delay: "7s" },
+];
+
+const LEGAL_POLICIES = {
+  privacy: {
+    eyebrow: "DPDP ACT, 2023 · IT ACT, 2000 & SPDI RULES, 2011",
+    title: "Privacy Policy",
+    sections: [
+      {
+        heading: "1. Statutory Compliance (DPDP Act, 2023 & IT Act, 2000)",
+        body: "This Privacy Policy is governed by the Digital Personal Data Protection Act, 2023 (DPDP Act), the Information Technology Act, 2000, and the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011.",
+      },
+      {
+        heading: "2. Purpose Limitation & Consent",
+        body: "Personal data, call audio recordings, transcripts, chat logs, and email threads are processed strictly for quality assurance (QA) auditing, compliance monitoring, and agent coaching on behalf of the client organization (Data Fiduciary) based on explicit consent and legitimate workspace use.",
+      },
+      {
+        heading: "3. Data Principal Rights & Grievance Redressal",
+        body: "Under the DPDP Act, 2023, Data Principals have the right to access, correct, update, or request erasure of their personal data, and to nominate a representative. Workspace administrators may export or delete records at any time, or contact our Grievance Officer at grievance@qalyzer.in (resolution within 15 days).",
+      },
+      {
+        heading: "4. Security Safeguards & Tenant Isolation",
+        body: "All recordings and transcripts are encrypted in transit (TLS 1.3) and at rest (AES-256) in private, tenant-isolated storage. Data is never sold or shared across client tenants.",
+      },
+    ],
+  },
+  terms: {
+    eyebrow: "IT ACT, 2000 · IT RULES, 2021 · INDIAN CONTRACT ACT, 1872",
+    title: "Terms and Conditions",
+    sections: [
+      {
+        heading: "1. Acceptance & Electronic Contract",
+        body: "These Terms and Conditions constitute a binding electronic record under the Information Technology Act, 2000 and the Indian Contract Act, 1872. By accessing or using the platform, you agree to comply with all applicable Indian laws and workspace governance policies.",
+      },
+      {
+        heading: "2. Authorized Use & Intermediary Guidelines",
+        body: "Users shall not upload unlawful, defamatory, or unauthorized content in violation of the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021. Clients are responsible for obtaining customer call-recording disclosures/consents required under Indian telecom regulations.",
+      },
+      {
+        heading: "3. Intellectual Property & Confidentiality",
+        body: "All platform software, scoring engines, UI, and documentation remain the intellectual property of the platform provider. Client SOPs, call recordings, transcripts, and audit reports remain the exclusive property of the respective client.",
+      },
+      {
+        heading: "4. Governing Law & Jurisdiction",
+        body: "These Terms shall be governed by and construed in accordance with the laws of the Republic of India, and any disputes shall be subject to the exclusive jurisdiction of competent courts in India.",
+      },
+    ],
+  },
+  refund: {
+    eyebrow: "CONSUMER PROTECTION ACT, 2019 · E-COMMERCE RULES, 2020 · RBI & GST NORMS",
+    title: "Refund Policy",
+    sections: [
+      {
+        heading: "1. 14-Day Pilot & Annual Plan Cancellation",
+        body: "In accordance with the Consumer Protection Act, 2019 and Consumer Protection (E-Commerce) Rules, 2020, eligible annual subscription plans include a 14-day cancellation window from the date of initial purchase if platform usage has not exceeded the pilot threshold.",
+      },
+      {
+        heading: "2. Usage-Based AI & Transcription Charges",
+        body: "Metered usage charges already consumed for speech-to-text transcription, AI scoring, or external CRM/email syncs are non-refundable once the processing job has completed.",
+      },
+      {
+        heading: "3. Refund Timeline & Payment Method",
+        body: "Approved refunds are processed within 5–7 business days to the original payment instrument (UPI, NetBanking, Card, or Corporate Transfer) in compliance with RBI Payment Aggregator guidelines, accompanied by a GST-compliant credit note where applicable.",
+      },
+      {
+        heading: "4. Billing Disputes & Nodal Support",
+        body: "For duplicate charges or billing discrepancies, write to billing@qalyzer.in with your transaction reference ID within 7 days of the invoice date.",
+      },
+    ],
+  },
+  agreement: {
+    eyebrow: "INDIAN CONTRACT ACT, 1872 · DPDP ACT, 2023 (SECTION 8) · SLA",
+    title: "Agreement Policy",
+    sections: [
+      {
+        heading: "1. Master Service & Data Processing Agreement (DPA)",
+        body: "This Agreement Policy governs the relationship between the Client (Data Fiduciary) and the Platform (Data Processor) under Section 8 of the Digital Personal Data Protection Act, 2023 and the Indian Contract Act, 1872.",
+      },
+      {
+        heading: "2. Processor Obligations & Confidentiality",
+        body: "The Platform processes customer interactions solely on documented instructions from the Client, enforces role-based access control (RBAC), and binds personnel to strict confidentiality obligations.",
+      },
+      {
+        heading: "3. Breach Notification & Auditability",
+        body: "In the event of any personal data breach affecting Client data, the Platform shall notify the Client and cooperate with reporting obligations to the Data Protection Board of India as mandated under the DPDP Act, 2023.",
+      },
+      {
+        heading: "4. Term, Termination & Data Return",
+        body: "Upon termination or expiry of the service agreement, the Client may export all audit logs, transcripts, and reports within 30 days, after which tenant data is securely purged unless retention is required by Indian law.",
+      },
+    ],
+  },
+};
 
 export default function HomePage({ onOpenAdminLogin, onOpenClientLogin, onEnterConsole }) {
-  const [cms, setCms] = useState(null);
-  const [teamMembers, setTeamMembers] = useState([]);
-  const [plans, setPlans] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeFaq, setActiveFaq] = useState(null);
-  const [activeLegalModal, setActiveLegalModal] = useState(null); // 'privacy' | 'terms' | 'usage' | 'refund'
-  const [activePipelineStage, setActivePipelineStage] = useState(0);
-  const [activeComparisonTab, setActiveComparisonTab] = useState("after"); // 'before' | 'after'
-
-  // Interactive ROI Calculator State
-  const [roiCallVolume, setRoiCallVolume] = useState(50000);
-  const [roiTeamSize, setRoiTeamSize] = useState(8);
-  const [roiAuditRate, setRoiAuditRate] = useState(2); // in %
-
-  // Selected pricing plan synced with Enquiry form
-  const [selectedPlan, setSelectedPlan] = useState("Growth Professional");
-
-  // Inbound Enquiry form state
-  const [formData, setFormData] = useState({
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [activeChannel, setActiveChannel] = useState("Call");
+  const [selectedPlan, setSelectedPlan] = useState("Growth QA");
+  const [pilotForm, setPilotForm] = useState({
     name: "",
     email: "",
-    phone: "",
-    company_name: "",
-    team_size: "20-50 Agents",
-    selected_plan: "Growth Professional",
-    message: "",
-    preferred_schedule: "",
+    teamSize: "25–100 agents",
+    plan: "Growth QA",
+    channels: ["Call", "Chat"],
   });
-  const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
-  const [enquirySuccess, setEnquirySuccess] = useState(false);
-  const [enquiryError, setEnquiryError] = useState("");
-
-  // Interactive Direct Checkout Modal State
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
-  const [checkoutPlan, setCheckoutPlan] = useState(null);
-  const [selectedGateway, setSelectedGateway] = useState("payu"); // 'payu' | 'razorpay'
-  const [checkoutForm, setCheckoutForm] = useState({
-    name: "Enterprise Client",
-    email: "billing@acmetelephony.in",
-    phone: "9876543210",
-  });
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [checkoutError, setCheckoutError] = useState("");
-  const [paymentSuccessData, setPaymentSuccessData] = useState(null);
+  const [pilotSubmitted, setPilotSubmitted] = useState(false);
+  const [activeLegalKey, setActiveLegalKey] = useState(null); // 'refund' | 'terms' | 'privacy' | 'agreement'
 
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("payment") === "success") {
-        setPaymentSuccessData({
-          txnid: params.get("txnid") || "TXN_VERIFIED",
-          gateway: params.get("gateway") || "payu",
-        });
-      }
-    } catch {}
-    loadCMS();
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % SLIDES.length);
+    }, 6500);
+    return () => clearInterval(timer);
   }, []);
 
-  async function loadCMS() {
-    setLoading(true);
-    try {
-      const [cmsRes, teamRes, plansRes] = await Promise.allSettled([
-        homeCmsApi.getPublic(),
-        teamAdminApi.getPublicTeam(),
-        billingApi.getPublicPlans(),
-      ]);
+  const activeSlide = SLIDES[slideIdx];
+  const channelData = CHANNEL_PREVIEWS[activeChannel];
 
-      if (cmsRes.status === "fulfilled" && cmsRes.value) {
-        const cmsData = cmsRes.value.data || cmsRes.value;
-        if (cmsData && cmsData.hero) setCms(cmsData);
-      }
-      if (teamRes.status === "fulfilled" && teamRes.value) {
-        const teamData = teamRes.value.data || teamRes.value;
-        if (Array.isArray(teamData) && teamData.length > 0) {
-          setTeamMembers(teamData);
-        }
-      }
-      if (plansRes.status === "fulfilled" && plansRes.value) {
-        const plansData = plansRes.value.data || plansRes.value;
-        if (Array.isArray(plansData) && plansData.length > 0) {
-          setPlans(plansData);
-        }
-      }
-    } catch (err) {
-      console.warn("Could not load public data:", err);
-    } finally {
-      setLoading(false);
-    }
+  function toggleChannel(ch) {
+    setPilotForm((prev) => {
+      const exists = prev.channels.includes(ch);
+      return {
+        ...prev,
+        channels: exists ? prev.channels.filter((c) => c !== ch) : [...prev.channels, ch],
+      };
+    });
   }
 
-  const [enquiryClickTracked, setEnquiryClickTracked] = useState(false);
-
-  function triggerEnquiryIntentEmail(planName, source) {
-    if (enquiryClickTracked) return;
-    setEnquiryClickTracked(true);
-    emailAdminApi.trackEnquiryClick({
-      plan: planName || selectedPlan,
-      source: source || "Home Page Enquiry Form",
-      email: formData.email || undefined,
-    }).catch(() => {});
-  }
-
-  function handleSelectPricing(planName) {
-    setSelectedPlan(planName);
-    setFormData(prev => ({ ...prev, selected_plan: planName }));
-    triggerEnquiryIntentEmail(planName, `Pricing Plan Card (${planName})`);
-    const el = document.getElementById("enquiry-booking");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
-  }
-
-  async function handleEnquirySubmit(e) {
+  function handlePilotSubmit(e) {
     e.preventDefault();
-    setSubmittingEnquiry(true);
-    setEnquiryError("");
-    try {
-      await homeCmsApi.submitEnquiry({
-        ...formData,
-        service_interest: formData.selected_plan || selectedPlan,
-      });
-      setEnquirySuccess(true);
-      setFormData({
-        name: "",
-        email: "",
-        phone: "",
-        company_name: "",
-        team_size: "20-50 Agents",
-        selected_plan: selectedPlan,
-        message: "",
-        preferred_schedule: "",
-      });
-      setTimeout(() => setEnquirySuccess(false), 9000);
-    } catch (err) {
-      setEnquiryError(err.message || "Failed to submit enquiry. Please try again.");
-    } finally {
-      setSubmittingEnquiry(false);
-    }
+    setPilotSubmitted(true);
+    setTimeout(() => setPilotSubmitted(false), 5000);
   }
-
-  function handleOpenDirectCheckout(plan) {
-    setCheckoutPlan(plan);
-    setCheckoutError("");
-    setShowCheckoutModal(true);
-  }
-
-  async function handleProceedCheckout() {
-    if (!checkoutPlan) return;
-    setCheckoutLoading(true);
-    setCheckoutError("");
-    try {
-      const planCode = checkoutPlan.code || checkoutPlan.id?.replace("plan_", "") || "growth";
-      const res = await billingApi.initiateCheckout({
-        planCode,
-        gateway: selectedGateway,
-        customerName: checkoutForm.name,
-        customerEmail: checkoutForm.email,
-        customerPhone: checkoutForm.phone,
-      });
-
-      if (!res.success) {
-        throw new Error(res.error || "Failed to initialize payment transaction");
-      }
-
-      if (selectedGateway === "payu" && res.payuPayload) {
-        const form = document.createElement("form");
-        form.method = "POST";
-        form.action = res.payuPayload.actionUrl;
-
-        Object.entries(res.payuPayload).forEach(([key, val]) => {
-          if (key === "actionUrl" || val === undefined) return;
-          const input = document.createElement("input");
-          input.type = "hidden";
-          input.name = key;
-          input.value = String(val);
-          form.appendChild(input);
-        });
-
-        document.body.appendChild(form);
-        form.submit();
-        return;
-      }
-
-      if (selectedGateway === "razorpay" && res.razorpayPayload) {
-        if (window.Razorpay) {
-          const rzp = new window.Razorpay({
-            key: res.razorpayPayload.key,
-            amount: res.razorpayPayload.amount,
-            currency: res.razorpayPayload.currency,
-            name: res.razorpayPayload.name,
-            description: res.razorpayPayload.description,
-            order_id: res.razorpayPayload.orderId,
-            prefill: res.razorpayPayload.prefill,
-            handler: async function (response) {
-              const verifyRes = await billingApi.verifyRazorpay({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                txnid: res.razorpayPayload.txnid,
-                amountPaise: res.razorpayPayload.amount,
-                email: checkoutForm.email,
-                name: checkoutForm.name,
-              });
-              if (verifyRes.success) {
-                setShowCheckoutModal(false);
-                setPaymentSuccessData({
-                  txnid: res.razorpayPayload.txnid,
-                  gateway: "razorpay",
-                });
-              }
-            },
-          });
-          rzp.open();
-        } else {
-          // Rapid development simulation verification
-          const verifyRes = await billingApi.verifyRazorpay({
-            razorpay_order_id: res.razorpayPayload.orderId,
-            razorpay_payment_id: `pay_sim_${Date.now()}`,
-            razorpay_signature: "simulated_sha256_signature",
-            txnid: res.razorpayPayload.txnid,
-            amountPaise: res.razorpayPayload.amount,
-            email: checkoutForm.email,
-            name: checkoutForm.name,
-          });
-          if (verifyRes.success) {
-            setShowCheckoutModal(false);
-            setPaymentSuccessData({
-              txnid: res.razorpayPayload.txnid,
-              gateway: "razorpay",
-            });
-          }
-        }
-      }
-    } catch (err) {
-      setCheckoutError(err.message || "Failed to process payment checkout");
-    } finally {
-      setCheckoutLoading(false);
-    }
-  }
-
-  async function handleSimulateInstantPayment() {
-    if (!checkoutPlan) return;
-    setCheckoutLoading(true);
-    setCheckoutError("");
-    try {
-      const planCode = checkoutPlan.code || checkoutPlan.id?.replace("plan_", "") || "growth";
-      const initRes = await billingApi.initiateCheckout({
-        planCode,
-        gateway: selectedGateway,
-        customerName: checkoutForm.name,
-        customerEmail: checkoutForm.email,
-        customerPhone: checkoutForm.phone,
-      });
-
-      const txnid = initRes.order?.txnid || `txn_${Date.now()}`;
-      if (selectedGateway === "payu") {
-        const response = await fetch("http://localhost:3000/api/v1/billing/payu/return", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            status: "success",
-            txnid,
-            amount: (initRes.order?.amount_paise / 100).toFixed(2),
-            productinfo: checkoutPlan.name,
-            firstname: checkoutForm.name.split(" ")[0],
-            email: checkoutForm.email,
-            mihpayid: `payu_${Date.now()}`,
-            hash: initRes.payuPayload?.hash || "",
-            udf1: "00000000-0000-0000-0000-000000000001",
-          }),
-        });
-        if (response.ok) {
-          setShowCheckoutModal(false);
-          setPaymentSuccessData({ txnid, gateway: "payu" });
-        }
-      } else {
-        const verifyRes = await billingApi.verifyRazorpay({
-          razorpay_order_id: initRes.razorpayPayload?.orderId || `order_${Date.now()}`,
-          razorpay_payment_id: `rzp_pay_${Date.now()}`,
-          razorpay_signature: "simulated_sha256_signature",
-          txnid,
-          amountPaise: initRes.order?.amount_paise || 999900,
-          email: checkoutForm.email,
-          name: checkoutForm.name,
-        });
-        if (verifyRes.success) {
-          setShowCheckoutModal(false);
-          setPaymentSuccessData({ txnid, gateway: "razorpay" });
-        }
-      }
-    } catch (err) {
-      setCheckoutError(err.message || "Simulation failed");
-    } finally {
-      setCheckoutLoading(false);
-    }
-  }
-
-  // Dynamic ROI Calculations
-  const manualAuditsPerMonth = Math.round((roiCallVolume * roiAuditRate) / 100);
-  const hoursSavedPerMonth = Math.round(roiTeamSize * 45); // ~45 hours saved per auditor per month
-  const estimatedAnnualSavingsINR = Math.round(hoursSavedPerMonth * 12 * 450); // ₹450/hr blended auditor cost
-  const coverageGain = 100 - roiAuditRate;
-  const potentialRecoveredRevenueINR = Math.round((roiCallVolume * 0.08) * 1200); // 8% buying signals * ₹1200 avg margin
-
-  // Fallback defaults from CMS (Simple, clear Indian English)
-  const hero = cms?.hero || {
-    badge: "ISO 9001 & ISO 27001 Certified Quality Platform",
-    headline: "Check Every Customer Call Automatically with Smart AI",
-    subheadline: "Check 100% of your calls, chats, and emails in under 1 minute. Find good sales leads, stop mistakes early, and help your agents speak better with customers.",
-    ctaPrimaryText: "Book a Free Demo",
-    ctaSecondaryText: "Calculate Your Savings",
-    stats: [
-      { label: "Calls Checked", value: "10M+" },
-      { label: "AI Accuracy", value: "99.4%" },
-      { label: "Cost Saved", value: "85%" },
-      { label: "System Uptime", value: "99.99%" },
-    ],
-  };
-
-  const about = cms?.about || {
-    badge: "About AuditAI Platform",
-    title: "Simple, Fast, and Accurate Call Checking for Every Team",
-    description: "Normally, managers can check only 2% of calls by hand. AuditAI checks 100% of your calls, chats, and emails automatically in less than one minute.",
-    mission: "Our goal is to help Indian call centers and sales teams give better service, save time, and grow revenue.",
-    highlights: [
-      "Checks every call using your company's own rules and checklist",
-      "Finds customer interest and buying signals automatically",
-      "Sends instant alerts when a customer is unhappy or a rule is broken",
-      "Stores call data and recordings safely in encrypted cloud storage",
-    ],
-    yearsInBusiness: "6+ Years Experience",
-    complianceStandard: "ISO 9001, ISO 27001, SOC-2 Type II & Data Safe",
-  };
-
-  const features = cms?.features || [
-    {
-      id: "feat_1",
-      title: "AI Sales Lead & Revenue Finder",
-      description: "Finds customers who are ready to buy, checks their budget, and shows which deals are most likely to close.",
-      category: "Sales Help",
-      icon: "TrendingUp",
-      badge: "Smart Sales"
-    },
-    {
-      id: "feat_2",
-      title: "Easy Search Across All Calls",
-      description: "Type any question in plain English to search across thousands of calls. Find common customer problems and complaints in seconds.",
-      category: "Fast Search",
-      icon: "Search",
-      badge: "AI Search"
-    },
-    {
-      id: "feat_3",
-      title: "Step-by-Step Agent Coaching",
-      description: "Shows what the agent said and what they could have said better, so your team improves quickly.",
-      category: "Team Training",
-      icon: "BookOpen",
-      badge: "Easy Coaching"
-    },
-    {
-      id: "feat_4",
-      title: "Custom Company Rules & SOPs",
-      description: "Upload your own company rules and call checklist. AuditAI checks every call strictly against your rules.",
-      category: "Quality Rules",
-      icon: "Shield",
-      badge: "Custom SOP"
-    },
-    {
-      id: "feat_5",
-      title: "Customer Mood & Alert System",
-      description: "Tracks if the customer is happy, angry, or silent during the call, and alerts managers immediately.",
-      category: "Customer Care",
-      icon: "Smile",
-      badge: "Live Alerts"
-    },
-    {
-      id: "feat_6",
-      title: "Easy PayU, Razorpay & UPI Billing",
-      description: "Simple monthly plans with PayU, Razorpay, and UPI QR support plus automatic GST invoices.",
-      category: "Simple Billing",
-      icon: "CreditCard",
-      badge: "PayU & UPI"
-    }
-  ];
-
-  const team = (teamMembers.length > 0 ? teamMembers : null) || cms?.team || [
-    {
-      id: "tm_1",
-      name: "Dr. Aris Thorne",
-      role: "Chief Executive Officer & Co-Founder",
-      bio: "Former VP of Conversational AI at Global Telco. 15+ years scaling enterprise speech recognition and natural language architectures.",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-      linkedin: "https://linkedin.com"
-    },
-    {
-      id: "tm_2",
-      name: "Marcus Vance",
-      role: "Chief Technology Officer",
-      bio: "Speech ML pioneer with deep expertise in Hindi/Indic acoustic models, low-latency DSP, and distributed cloud pipelines.",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
-      linkedin: "https://linkedin.com"
-    },
-    {
-      id: "tm_3",
-      name: "Elena Rostova",
-      role: "Head of Product & QA Governance",
-      bio: "Certified ISO 9001/27001 Lead Auditor. Specialized in translating corporate operational playbooks into mathematical AI scoring logic.",
-      avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80",
-      linkedin: "https://linkedin.com"
-    },
-    {
-      id: "tm_4",
-      name: "David Sterling",
-      role: "Head of Enterprise Solutions & Customer Success",
-      bio: "Architected 500+ seat contact center transformations across North America, EMEA, and APAC fintech & telecom ecosystems.",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
-      linkedin: "https://linkedin.com"
-    }
-  ];
-
-  const pricing = (plans.length > 0
-    ? plans.map((p) => ({
-        id: p.id,
-        code: p.code,
-        name: p.name,
-        price: p.price_paise / 100,
-        interval: p.interval.toLowerCase(),
-        callMinutes: p.call_limit,
-        agentSeats: Math.max(5, Math.round(p.call_limit / 500)),
-        features: p.features,
-      }))
-    : null) || cms?.pricing || [
-    {
-      id: "plan_starter",
-      name: "Starter Pilot",
-      price: 4999,
-      interval: "month",
-      callMinutes: 2500,
-      agentSeats: 5,
-      features: [
-        "100% Automated QA Scoring",
-        "Knowlarity Webhook Ingestion",
-        "Standard SOP Rules Engine",
-        "Daily Digest PDF Reports",
-        "Encrypted SQL Data Storage",
-        "Standard Email Support (24h SLA)",
-      ],
-      popular: false,
-    },
-    {
-      id: "plan_growth",
-      name: "Growth Professional",
-      price: 9999,
-      interval: "month",
-      callMinutes: 10000,
-      agentSeats: 20,
-      features: [
-        "Everything in Starter Pilot",
-        "AI Sales & Revenue Forecasting",
-        "\"What Could Have Been Done Better\" Coaching",
-        "\"Data Fishing\" Vector Search",
-        "Predictive CSAT & Emotional Tone Tracking",
-        "Encrypted Audio Vault Access",
-        "Priority Support (4h Business SLA)",
-      ],
-      popular: true,
-    },
-    {
-      id: "plan_enterprise",
-      name: "Enterprise Ultra",
-      price: 24999,
-      interval: "month",
-      callMinutes: 50000,
-      agentSeats: "Unlimited",
-      features: [
-        "Everything in Growth Professional",
-        "Custom Hindi/Indic Speech Acoustic Tuning",
-        "SOP Versioning & Date-Effective Audits",
-        "Multi-Tenant Role Access & Audit Trails",
-        "Custom Automated Payment & Webhook Triggers",
-        "Dedicated Enterprise Solutions Architect",
-        "24/7/365 Emergency Phone & Critical SLA",
-      ],
-      popular: false,
-    },
-  ];
-
-  const faqs = cms?.faqs || [
-    {
-      id: "faq_1",
-      question: "How does AuditAI check 100% of calls automatically?",
-      answer: "AuditAI connects with your call system (like Knowlarity or Twilio). As soon as a call ends, our AI writes down the full conversation and checks it against your rules in under 1 minute."
-    },
-    {
-      id: "faq_2",
-      question: "Does it understand Hindi, English, and Hinglish?",
-      answer: "Yes. AuditAI is specially trained for Indian accents and understands English, Hindi, and mixed Hinglish clearly with 99.4% accuracy."
-    },
-    {
-      id: "faq_3",
-      question: "Can we set our own company rules and checklist?",
-      answer: "Yes. You can add your own questions, marks, and must-follow rules anytime from the admin dashboard."
-    },
-    {
-      id: "faq_4",
-      question: "Is our call data and customer information safe?",
-      answer: "Yes. AuditAI follows ISO 9001 and ISO 27001 safety rules. All recordings and data are encrypted and stored safely."
-    },
-    {
-      id: "faq_5",
-      question: "How can we pay for our monthly plan?",
-      answer: "You can pay easily using PayU, Razorpay, or UPI Dynamic QR with instant GST billing."
-    }
-  ];
-
-  const contactInfo = cms?.contactInfo || {
-    companyName: "AuditAI Technologies Pvt. Ltd.",
-    email: "contact@auditai.io",
-    salesEmail: "enterprise-sales@auditai.io",
-    phone: "+91 (080) 4567-8900",
-    emergencyHotline: "+91 98765 43210",
-    supportHours: "Monday – Saturday: 9:00 AM – 9:00 PM IST",
-    address: "Tower 4, Level 9, Cyber City Tech Park, Outer Ring Road, Bengaluru, Karnataka 560103, India",
-  };
-
-  const legal = cms?.legal || {};
-  const footer = cms?.footer || {
-    tagline: "Simple and smart AI call checking for Indian businesses and call centers.",
-    copyright: "© 2026 AuditAI Technologies Pvt. Ltd. All rights reserved.",
-    disclaimer: "Built for ISO 9001 & ISO 27001 quality and security standards.",
-  };
-
-  // 4-Stage Pipeline Data
-  const pipelineStages = [
-    {
-      step: "01",
-      title: "Omnichannel Audio Ingestion",
-      shortDesc: "Sub-second webhook capture from Knowlarity, Twilio, Genesis, or R2 buckets.",
-      bullets: [
-        "Dual-channel lossless audio streaming",
-        "Instant metadata capture (Caller ID, Agent ID, Duration, IVR Path)",
-        "Zero-drop buffering with retry backoff",
-        "Two-party consent automatic audio signature validation"
-      ],
-      payload: {
-        event: "CALL_TERMINATION_WEBHOOK",
-        telephony: "Knowlarity_V2_Cluster",
-        channels: 2,
-        samplingRate: "16000 Hz",
-        audioCodec: "FLAC_AES256",
-        agentId: "AGNT_8492_PBL",
-        duration: "4m 18s"
-      }
-    },
-    {
-      step: "02",
-      title: "Multilingual Speech & Tone AI",
-      shortDesc: "Accurate Hindi, English & Hinglish transcription with speaker diarization.",
-      bullets: [
-        "99.4% word accuracy across 12+ Indian regional dialects",
-        "Turn-by-turn customer emotion & sentiment curve tracking",
-        "Silence, crosstalk, and agent talk-ratio telemetry",
-        "Real-time acoustic noise suppression"
-      ],
-      payload: {
-        engine: "Acoustic_Indic_Whisper_Pro",
-        languageDetected: "Hinglish (64% Hi, 36% En)",
-        customerSentimentScore: "+0.82 (Positive)",
-        agentTalkRatio: "44.2%",
-        deadAirDuration: "3.2s (Passes SLA)",
-        confidenceRate: 0.994
-      }
-    },
-    {
-      step: "03",
-      title: "Versioned SOP & ISO Compliance",
-      shortDesc: "Double-blind evaluation against dynamic client rules and zero-tolerance alerts.",
-      bullets: [
-        "ISO 9001:2015 calibrated scorecard reproducibility",
-        "Zero-tolerance auto-fail flags (abusive language, fraud, missing disclaimer)",
-        "Versioned rules engine active for the specific call timestamp",
-        "Automated supervisory escalation triggers within 60 seconds"
-      ],
-      payload: {
-        sopVersion: "SOP_Fintech_v4.2.1",
-        effectiveDate: "2026-11-01",
-        mandatoryDisclosure: "VERIFIED",
-        prohibitedPhrasesFound: 0,
-        isoQualityScore: "96.5 / 100",
-        complianceStatus: "CERTIFIED_PASS"
-      }
-    },
-    {
-      step: "04",
-      title: "Sales Forecast & Instant Coaching",
-      shortDesc: "Predicts deal conversion probability and delivers side-by-side agent feedback.",
-      bullets: [
-        "Buying signals extraction: budget confirmed, competitor mentioned, urgency",
-        "Win probability score (0–100%) mapped to CRM stages",
-        "\"What Could Have Been Done Better\" script rewrites",
-        "Automated micro-coaching pushed to agent console before next call"
-      ],
-      payload: {
-        buyingSignals: ["Budget Approved (₹2.4L)", "Timeline: End of Q4", "Decision Maker on Call"],
-        dealWinProbability: "88%",
-        forecastCategory: "COMMIT",
-        recommendedAction: "Dispatch custom enterprise SLA proposal within 2 hours",
-        coachingRewritesGenerated: 2
-      }
-    }
-  ];
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      backgroundColor: "#F8FAFC",
-      backgroundImage: "radial-gradient(#cbd5e1 0.75px, transparent 0.75px), radial-gradient(circle at 18% 0%, rgba(14, 165, 233, 0.08) 0%, transparent 45%), radial-gradient(circle at 82% 8%, rgba(37, 99, 235, 0.08) 0%, transparent 40%)",
-      backgroundSize: "28px 28px, 100% 100%, 100% 100%",
-      color: "#0F172A",
-      fontFamily: "'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
-      position: "relative",
-      overflowX: "hidden",
-    }}>
-      {/* Dynamic Keyframe Animations */}
-      <style>{`
-        @keyframes floatSlow {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-6px); }
-        }
-        @keyframes pulseGlow {
-          0%, 100% { opacity: 0.35; transform: scale(1); }
-          50% { opacity: 0.55; transform: scale(1.08); }
-        }
-        @keyframes shimmerLine {
-          0% { background-position: -200% 0; }
-          100% { background-position: 200% 0; }
-        }
-        @keyframes liveDotPulse {
-          0%, 100% { transform: scale(1); opacity: 1; }
-          50% { transform: scale(1.6); opacity: 0.4; }
-        }
-        .hero-action-primary:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 24px rgba(2, 132, 199, 0.28) !important;
-        }
-        .hero-action-secondary:hover {
-          transform: translateY(-2px);
-          border-color: #0284c7 !important;
-          background: #f5faff !important;
-          box-shadow: 0 6px 18px rgba(2, 132, 199, 0.12) !important;
-        }
-        .hero-dock-pill {
-          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .hero-dock-pill:hover {
-          background: #e0f0ff !important;
-          border-color: #0284c7 !important;
-          color: #0369a1 !important;
-          transform: translateY(-2px);
-        }
-        .hero-kpi-card {
-          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .hero-kpi-card:hover {
-          transform: translateY(-4px);
-          border-color: #0284c7 !important;
-          box-shadow: 0 12px 28px rgba(2, 132, 199, 0.12) !important;
-        }
-        .hero-nav-grid {
-          display: grid;
-          grid-template-columns: repeat(8, 1fr);
-          gap: 8px;
-          max-width: 1140px;
-          margin: 0 auto 36px;
-          padding: 8px;
-          background: #ffffff;
-          border: 1px solid #cfe4ff;
-          border-radius: 14px;
-          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-        }
-        @media (max-width: 1080px) {
-          .hero-nav-grid {
-            grid-template-columns: repeat(4, 1fr);
-          }
-        }
-        @media (max-width: 580px) {
-          .hero-nav-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-        }
-        .hero-nav-pill {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          padding: 8px 10px;
-          border-radius: 8px;
-          border: 1px solid transparent;
-          color: #0F172A;
-          text-decoration: none;
-          font-size: 11.5px;
-          font-weight: 600;
-          white-space: nowrap;
-          transition: all 0.2s ease;
-        }
-        .hero-nav-pill:hover {
-          background: linear-gradient(135deg, #e0f2fe 0%, #eff6ff 100%);
-          border-color: #7dd3fc;
-          color: #0369a1;
-          transform: translateY(-1px);
-          box-shadow: 0 3px 10px rgba(2, 132, 199, 0.12);
-        }
-        .stylish-showcase-card {
-          transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-        }
-        .stylish-showcase-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 18px 38px rgba(15, 23, 42, 0.09);
-          border-color: #38bdf8 !important;
-        }
-      `}</style>
+    <div
+      id="top"
+      style={{
+        minHeight: "100vh",
+        backgroundColor: "#070b14",
+        color: "#f1f5f9",
+        fontFamily: "'DM Sans', system-ui, sans-serif",
+        position: "relative",
+        overflowX: "hidden",
+      }}
+    >
+      {/* Ambient Floating Orbs */}
+      <div style={{ position: "fixed", inset: 0, overflow: "hidden", pointerEvents: "none", zIndex: 0 }}>
+        {BUBBLES.map((b, i) => (
+          <div
+            key={i}
+            className="qalyzer-bubble"
+            style={{
+              width: b.size,
+              height: b.size,
+              left: b.left,
+              animationDuration: b.duration,
+              animationDelay: b.delay,
+            }}
+          />
+        ))}
+      </div>
 
-      {/* -------------------- Stylish Sticky Top Navbar -------------------- */}
-      <header style={{
-        position: "sticky",
-        top: 10,
-        zIndex: 100,
-        maxWidth: 1320,
-        margin: "12px auto 0",
-        padding: "0 16px",
-      }}>
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          background: "rgba(255, 255, 255, 0.92)",
-          backdropFilter: "blur(14px)",
-          border: "1px solid #cbd5e1",
-          borderRadius: 999,
-          padding: "8px 14px",
-          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
-          flexWrap: "wrap",
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 6 }}>
-            <div style={{ width: 30, height: 30, borderRadius: 8, background: "linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 800, fontSize: 13, fontFamily: "'Sora', sans-serif" }}>
-              AI
-            </div>
-            <span style={{ fontWeight: 800, fontSize: 15, color: "#0f172a", fontFamily: "'Sora', sans-serif", letterSpacing: "-0.02em" }}>
-              AuditAI
-            </span>
-          </div>
+      {/* Top Navbar */}
+      <header
+        style={{
+          position: "relative",
+          zIndex: 10,
+          borderBottom: "1px solid rgba(36, 50, 82, 0.7)",
+          padding: "20px 24px",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1200,
+            margin: "0 auto",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+            flexWrap: "wrap",
+          }}
+        >
+          <a
+            href="#top"
+            className="font-display"
+            style={{ fontSize: 20, fontWeight: 700, color: "#ffffff", letterSpacing: "-0.02em", textDecoration: "none" }}
+          >
+            Qalyzer
+          </a>
 
-          <nav aria-label="Section Navigation" style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
-            <a href="#how-it-works" className="hero-nav-pill"><Activity size={13} color="#0284C7" /> Architecture</a>
-            <a href="#features" className="hero-nav-pill"><Layers size={13} color="#0284C7" /> Capabilities</a>
-            <a href="#pricing-enquiry" className="hero-nav-pill"><CreditCard size={13} color="#0284C7" /> Pricing &amp; Trial</a>
-            <a href="#team" className="hero-nav-pill"><Users size={13} color="#0284C7" /> Leadership</a>
-            <a href="#faqs" className="hero-nav-pill"><HelpCircle size={13} color="#0284C7" /> FAQs</a>
-            <a href="#contact" className="hero-nav-pill"><Headphones size={13} color="#0284C7" /> Contact &amp; SLA</a>
+          <nav aria-label="Primary navigation" style={{ display: "flex", alignItems: "center", gap: 28, flexWrap: "wrap" }}>
+            <a href="#channels" style={{ color: "#cbd5e1", fontSize: 14, fontWeight: 500, textDecoration: "none" }}>
+              Channels
+            </a>
+            <a href="#workflow" style={{ color: "#cbd5e1", fontSize: 14, fontWeight: 500, textDecoration: "none" }}>
+              Workflow
+            </a>
+            <a href="#plans" style={{ color: "#cbd5e1", fontSize: 14, fontWeight: 500, textDecoration: "none" }}>
+              Plans
+            </a>
+            <button
+              type="button"
+              onClick={() => onEnterConsole && onEnterConsole("dashboard")}
+              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 14, fontWeight: 500, cursor: "pointer" }}
+            >
+              Dashboard
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenClientLogin && onOpenClientLogin()}
+              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 14, fontWeight: 500, cursor: "pointer" }}
+            >
+              Sign In
+            </button>
           </nav>
 
           <button
-            onClick={() => onOpenAdminLogin && onOpenAdminLogin()}
+            type="button"
+            onClick={() => onEnterConsole && onEnterConsole("dashboard")}
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 6,
-              background: "linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)",
+              gap: 8,
+              backgroundColor: "#6366f1",
               color: "#ffffff",
               border: "none",
-              borderRadius: 999,
-              padding: "8px 16px",
-              fontSize: 12,
-              fontWeight: 700,
+              borderRadius: 8,
+              padding: "9px 16px",
+              fontSize: 13.5,
+              fontWeight: 600,
               cursor: "pointer",
-              fontFamily: "'Sora', sans-serif",
             }}
           >
-            <LogIn size={13} /> Sign In
+            Start Demo Class <ArrowRight size={15} />
           </button>
         </div>
       </header>
 
-      {/* -------------------- 1. Hero Showcase Section -------------------- */}
-      <section style={{
-        maxWidth: 1320,
-        margin: "0 auto",
-        padding: "60px 24px 65px",
-        textAlign: "center",
-        position: "relative",
-      }}>
-        {/* Ambient Glowing Orb Background */}
-        <div style={{
-          position: "absolute",
-          top: "10%",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "650px",
-          height: "320px",
-          background: "radial-gradient(circle, #E0F2FE 0%, rgba(37, 99, 235, 0.08) 50%, transparent 75%)",
-          filter: "blur(70px)",
-          pointerEvents: "none",
-          zIndex: 0,
-          animation: "pulseGlow 8s ease-in-out infinite",
-        }} />
-
-        <div style={{ position: "relative", zIndex: 1 }}>
-          {/* Unified Architectural Status Capsule */}
-          <div style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 12,
-            background: "#ffffff",
-            border: "1px solid #cfe4ff",
-            borderRadius: 9999,
-            padding: "6px 18px 6px 8px",
-            marginBottom: 28,
-            boxShadow: "0 4px 16px rgba(2, 132, 199, 0.08)",
-            animation: "floatSlow 6s ease-in-out infinite",
-          }}>
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: "#E0F2FE",
-              color: "#0284C7",
-              padding: "4px 11px",
-              borderRadius: 9999,
-              fontSize: 10.5,
-              fontWeight: 800,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-            }}>
-              <Sparkles size={12} /> AuditAI v2.0
-            </div>
-
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              fontSize: 12,
-              fontWeight: 600,
-              color: "#334155",
-              letterSpacing: "0.01em",
-            }}>
-              <span>{hero.badge}</span>
-              <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#059669" }} />
-              <span style={{ color: "#059669", background: "#ECFDF5", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>SOC-2 Type II Verified</span>
-            </div>
-          </div>
-
-          {/* Majestic Hero Headline */}
-          <h1 style={{
-            fontSize: "clamp(34px, 5.2vw, 54px)",
-            fontWeight: 800,
-            fontFamily: "'Sora', 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif",
-            lineHeight: 1.16,
-            maxWidth: 1000,
-            margin: "0 auto 20px",
-            letterSpacing: "-0.025em",
-            color: "#0F172A",
-          }}>
-            {hero.headline}
-          </h1>
-
-          {/* Refined High-Contrast Subtitle */}
-          <p style={{
-            fontSize: "clamp(15.5px, 1.8vw, 18px)",
-            color: "#334155",
-            maxWidth: 780,
-            margin: "0 auto 36px",
-            lineHeight: 1.7,
-            fontWeight: 500,
-            fontFamily: "'DM Sans', 'Plus Jakarta Sans', sans-serif",
-          }}>
-            {hero.subheadline}
-          </p>
-
-          {/* Primary High-Impact CTA Row */}
-          <div style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: 16,
-            flexWrap: "wrap",
-            marginBottom: 22,
-          }}>
-            <a
-              href="#pricing-enquiry"
-              className="hero-action-primary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 10,
-                background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
-                color: "#FFFFFF",
-                textDecoration: "none",
-                borderRadius: 10,
-                padding: "14px 30px",
-                fontSize: 14.5,
-                fontWeight: 700,
-                boxShadow: "0 8px 25px rgba(14, 165, 233, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3)",
-                transition: "all 0.25s ease",
-              }}
-            >
-              {hero.ctaPrimaryText} <ArrowRight size={16} />
-            </a>
-
-            <a
-              href="#how-it-works"
-              className="hero-action-secondary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                background: "#ffffff",
-                border: "1px solid #cfe4ff",
-                color: "#0F172A",
-                textDecoration: "none",
-                borderRadius: 10,
-                padding: "14px 26px",
-                fontSize: 14.5,
-                fontWeight: 600,
-                boxShadow: "0 2px 10px rgba(2, 132, 199, 0.08)",
-                transition: "all 0.25s ease",
-              }}
-            >
-              <Activity size={16} color="#0284c7" /> See How It Works
-            </a>
-
-            <button
-              onClick={() => onEnterConsole && onEnterConsole()}
-              className="hero-action-secondary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                background: "#ffffff",
-                border: "1px solid #cfe4ff",
-                color: "#0F172A",
-                borderRadius: 10,
-                padding: "14px 24px",
-                fontSize: 14.5,
-                fontWeight: 600,
-                cursor: "pointer",
-                boxShadow: "0 2px 10px rgba(2, 132, 199, 0.08)",
-                transition: "all 0.25s ease",
-              }}
-            >
-              <ExternalLink size={16} color="#0284c7" /> Launch Console
-            </button>
-          </div>
-
-          {/* Discrete Enterprise Portal Access Dock */}
-          <div style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 12,
-            background: "#ffffff",
-            border: "1px solid #cfe4ff",
-            borderRadius: 30,
-            padding: "6px 18px",
-            boxShadow: "0 2px 12px rgba(2, 132, 199, 0.06)",
-            marginBottom: 44,
-          }}>
-            <span style={{ fontSize: 11, color: "#0369a1", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              Enterprise Portals:
-            </span>
-            <button
-              onClick={() => onOpenAdminLogin && onOpenAdminLogin()}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: "transparent",
-                border: "none",
-                color: "#0F172A",
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-                padding: "2px 6px",
-                transition: "color 0.2s",
-              }}
-              onMouseEnter={e => e.currentTarget.style.color = "#0284c7"}
-              onMouseLeave={e => e.currentTarget.style.color = "#0F172A"}
-            >
-              <ShieldCheck size={13} color="#0284C7" /> Administrator Login
-            </button>
-            <div style={{ width: 1, height: 14, background: "#BAE6FD" }} />
-            <button
-              onClick={() => onOpenClientLogin && onOpenClientLogin()}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: "transparent",
-                border: "none",
-                color: "#0F172A",
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-                padding: "2px 6px",
-                transition: "color 0.2s",
-              }}
-              onMouseEnter={e => e.currentTarget.style.color = "#0284c7"}
-              onMouseLeave={e => e.currentTarget.style.color = "#0F172A"}
-            >
-              <UserCheck size={13} color="#0284C7" /> Partner / Client Login
-            </button>
-          </div>
-
-          {/* Stylish Live AI Call Audit Preview Card */}
-          <div
-            className="stylish-showcase-card"
-            style={{
-              maxWidth: 940,
-              margin: "0 auto",
-              background: "rgba(255, 255, 255, 0.94)",
-              backdropFilter: "blur(14px)",
-              border: "1px solid #cbd5e1",
-              borderRadius: 20,
-              padding: "22px 26px",
-              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.08)",
-              textAlign: "left",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, paddingBottom: 16, borderBottom: "1px solid #e2e8f0" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 0 4px rgba(16,185,129,0.2)", animation: "liveDotPulse 2s infinite" }} />
-                <span style={{ fontSize: 13, fontWeight: 800, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>
-                  Live Call Audit Preview · #AUD-9482
-                </span>
-                <span style={{ fontSize: 11, fontWeight: 700, background: "#e0f2fe", color: "#0369a1", padding: "3px 9px", borderRadius: 999 }}>
-                  Hinglish · 4m 18s
-                </span>
-              </div>
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#047857", background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "4px 12px", borderRadius: 999 }}>
-                Checked in 38 seconds
-              </span>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14, marginTop: 18 }}>
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Quality Score</div>
-                <div style={{ fontSize: 26, fontWeight: 800, color: "#0284c7", fontFamily: "'Sora', sans-serif", marginTop: 4 }}>96 / 100</div>
-                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>All 8 SOP checks passed</div>
-              </div>
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Customer Mood</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: "#059669", fontFamily: "'Sora', sans-serif", marginTop: 6 }}>Happy (+0.84)</div>
-                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>Polite greeting &amp; clear tone</div>
-              </div>
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Sales Signal</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: "#1d4ed8", fontFamily: "'Sora', sans-serif", marginTop: 6 }}>Ready to Buy</div>
-                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>Asked for pricing &amp; demo</div>
-              </div>
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 16px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Coaching Tip</div>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a", marginTop: 6 }}>Send renewal link on call</div>
-                <div style={{ fontSize: 11.5, color: "#475569", marginTop: 4 }}>Auto-shared to manager</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* -------------------- 2. The 4-Stage Autonomous Pipeline -------------------- */}
-      <section id="how-it-works" style={{ maxWidth: 1320, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <div style={{
-            display: "inline-block",
-            background: "#E0F2FE",
-            border: "1px solid #BAE6FD",
-            color: "#0369a1",
-            padding: "4px 14px",
-            borderRadius: 16,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            marginBottom: 12
-          }}>
-            ISO-Standard Autonomous Execution
-          </div>
-          <h2 style={{ fontSize: 34, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-            The 4-Stage Qalyzer v2.0 Architecture
-          </h2>
-          <p style={{ fontSize: 15, color: "#334155", maxWidth: 720, margin: "10px auto 0", lineHeight: 1.6 }}>
-            From raw telephony packet ingestion to predictive win-probability forecasting and micro-coaching dispatch in under 45 seconds.
-          </p>
-        </div>
-
-        {/* Stage Selector Tabs */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: 12,
-          marginBottom: 24
-        }}>
-          {pipelineStages.map((stage, idx) => {
-            const active = activePipelineStage === idx;
-            return (
-              <button
-                key={idx}
-                onClick={() => setActivePipelineStage(idx)}
-                style={{
-                  background: active ? "#E0F2FE" : "#FFFFFF",
-                  border: active ? "2px solid #38bdf8" : "1px solid #BAE6FD",
-                  borderRadius: 12,
-                  padding: "16px 18px",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  transition: "all 0.2s ease",
-                  boxShadow: active ? "0 8px 25px #BAE6FD" : "none",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, color: active ? "#38bdf8" : "#7dd3fc", fontFamily: "Space Grotesk" }}>
-                    STAGE {stage.step}
-                  </span>
-                  {active && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#38bdf8", boxShadow: "0 0 8px #38bdf8" }} />}
-                </div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#0F172A", fontFamily: "Space Grotesk", marginBottom: 4 }}>
-                  {stage.title}
-                </div>
-                <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.4 }}>
-                  {stage.shortDesc}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Selected Stage Interactive Visualizer */}
-        {(() => {
-          const current = pipelineStages[activePipelineStage];
-          return (
-            <div style={{
-              background: "#ffffff",
-              border: "1px solid #BAE6FD",
-              borderRadius: 16,
-              padding: 30,
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-              gap: 30,
-              alignItems: "center",
-              backdropFilter: "blur(12px)",
-              boxShadow: "0 12px 40px rgba(2, 132, 199, 0.10)"
-            }}>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                  <span style={{ fontSize: 12, fontWeight: 800, background: "#38bdf8", color: "#0F172A", padding: "2px 8px", borderRadius: 6 }}>
-                    ACTIVE PIPELINE STEP {current.step}
-                  </span>
-                  <span style={{ fontSize: 13, color: "#0369a1", fontWeight: 600 }}>Real-Time Automated Execution</span>
-                </div>
-                <h3 style={{ fontSize: 24, fontWeight: 800, fontFamily: "Space Grotesk", marginBottom: 14 }}>
-                  {current.title}
-                </h3>
-                <p style={{ fontSize: 14.5, color: "#334155", lineHeight: 1.6, marginBottom: 20 }}>
-                  {current.shortDesc}
-                </p>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {current.bullets.map((b, bIdx) => (
-                    <div key={bIdx} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, color: "#0F172A" }}>
-                      <CheckCircle2 size={16} color="#0284C7" style={{ flexShrink: 0 }} />
-                      <span>{b}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Live Architectural Payload Terminal */}
-              <div style={{
-                background: "#f0f9ff",
-                border: "1px solid #BAE6FD",
-                borderRadius: 12,
-                padding: 20,
-                fontFamily: "JetBrains Mono, monospace",
-                fontSize: 12,
-                color: "#0369a1",
-                overflowX: "auto"
-              }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #BAE6FD", paddingBottom: 8, marginBottom: 12 }}>
-                  <span style={{ color: "#0F172A", fontWeight: 700 }}>Telemetry Event Payload</span>
-                  <span style={{ fontSize: 11, color: "#16a34a", display: "flex", alignItems: "center", gap: 5 }}>
-                    <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#16a34a" }} /> LIVE 200 OK
-                  </span>
-                </div>
-                <pre style={{ margin: 0, color: "#334155", whiteSpace: "pre-wrap", lineHeight: 1.55 }}>
-                  {JSON.stringify(current.payload, null, 2)}
-                </pre>
-              </div>
-            </div>
-          );
-        })()}
-      </section>
-
-      {/* -------------------- 5. Features Showcase Grid -------------------- */}
-      <section id="features" style={{ maxWidth: 1320, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <div style={{
-            display: "inline-block",
-            background: "#E0F2FE",
-            border: "1px solid #BAE6FD",
-            color: "#0369a1",
-            padding: "4px 14px",
-            borderRadius: 16,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            marginBottom: 12
-          }}>
-            Qalyzer v2.0 Platform Capabilities
-          </div>
-          <h2 style={{ fontSize: 34, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-            Engineered for Precision Conversational Intelligence
-          </h2>
-          <p style={{ fontSize: 15, color: "#334155", maxWidth: 680, margin: "10px auto 0" }}>
-            Every module complies with client-customized SOPs, real-time emotion detection, and high-speed telemetry.
-          </p>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20 }}>
-          {features.map((feat) => (
-            <div
-              key={feat.id}
-              style={{
-                background: "#FFFFFF",
-                border: "1px solid #BAE6FD",
-                borderRadius: 14,
-                padding: 24,
-                backdropFilter: "blur(10px)",
-                display: "flex",
-                flexDirection: "column",
-                position: "relative",
-                transition: "transform 0.2s ease, border-color 0.2s ease",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <div style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
-                  color: "#FFFFFF",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: "0 0 12px #7dd3fc"
-                }}>
-                  <Sparkles size={20} />
-                </div>
-                {feat.badge && (
-                  <span style={{
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    background: "#BAE6FD",
-                    border: "1px solid #BAE6FD",
-                    color: "#0369a1",
-                    padding: "3px 8px",
-                    borderRadius: 10,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5
-                  }}>
-                    {feat.badge}
-                  </span>
-                )}
-              </div>
-
-              <div style={{ fontSize: 11, color: "#0369a1", textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 600 }}>{feat.category}</div>
-              <div style={{ fontSize: 17, fontWeight: 700, fontFamily: "Space Grotesk", marginTop: 4, marginBottom: 10 }}>{feat.title}</div>
-              <div style={{ fontSize: 13, color: "#334155", lineHeight: 1.55, flex: 1 }}>{feat.description}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* -------------------- 6. Unified Pricing Plans & Consultation Booking -------------------- */}
-      <section id="pricing-enquiry" style={{ maxWidth: 1320, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <div style={{
-            display: "inline-block",
-            background: "#E0F2FE",
-            border: "1px solid #BAE6FD",
-            color: "#0369a1",
-            padding: "4px 14px",
-            borderRadius: 16,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            marginBottom: 12
-          }}>
-            Transparent Enterprise Pricing & Booking
-          </div>
-          <h2 style={{ fontSize: 34, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-            Select Your Plan & Book Your Enterprise Trial
-          </h2>
-          <p style={{ fontSize: 15, color: "#334155", maxWidth: 660, margin: "10px auto 0" }}>
-            Click "Select Plan" on any tier to immediately customize your free trial or proceed to secure PayU gateway registration.
-          </p>
-        </div>
-
-        {/* Pricing Cards Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))", gap: 24, marginBottom: 44 }}>
-          {pricing.map((plan) => {
-            const isSelected = selectedPlan === plan.name;
-            return (
-              <div
-                key={plan.id}
-                style={{
-                  background: isSelected ? "#E0F2FE" : "#FFFFFF",
-                  border: isSelected ? "2px solid #38bdf8" : "1px solid #BAE6FD",
-                  borderRadius: 16,
-                  padding: 30,
-                  display: "flex",
-                  flexDirection: "column",
-                  position: "relative",
-                  backdropFilter: "blur(10px)",
-                  boxShadow: isSelected ? "0 12px 35px #7dd3fc" : "none",
-                  transition: "all 0.2s ease"
-                }}
-              >
-                {plan.popular && (
-                  <div style={{
-                    position: "absolute",
-                    top: -12,
-                    right: 24,
-                    background: "#38bdf8",
-                    color: "#0F172A",
-                    fontSize: 10.5,
-                    fontWeight: 800,
-                    padding: "3px 12px",
-                    borderRadius: 12,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.6
-                  }}>
-                    Most Popular
-                  </div>
-                )}
-
-                <div style={{ fontSize: 19, fontWeight: 700, fontFamily: "Space Grotesk" }}>{plan.name}</div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 4, margin: "14px 0 6px" }}>
-                  <span style={{ fontSize: 36, fontWeight: 800, fontFamily: "Space Grotesk" }}>₹{Number(plan.price).toLocaleString()}</span>
-                  <span style={{ fontSize: 13, color: "#0369a1" }}>/ {plan.interval || "month"}</span>
-                </div>
-                <div style={{ fontSize: 12.5, color: "#334155", marginBottom: 20 }}>
-                  Includes {typeof plan.callMinutes === "number" ? plan.callMinutes.toLocaleString() : plan.callMinutes} call minutes and {plan.agentSeats} seats.
-                </div>
-
-                <div style={{ height: 1, background: "#BAE6FD", marginBottom: 18 }} />
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 11, flex: 1, marginBottom: 26 }}>
-                  {plan.features?.map((f, fIdx) => (
-                    <div key={fIdx} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: "#334155" }}>
-                      <Check size={14} style={{ flexShrink: 0, color: "#0284C7" }} />
-                      <span>{f}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <button
-                    onClick={() => handleOpenDirectCheckout(plan)}
-                    style={{
-                      width: "100%",
-                      background: "linear-gradient(135deg, #0284c7 0%, #2563eb 100%)",
-                      color: "#FFFFFF",
-                      border: "1px solid #BAE6FD",
-                      borderRadius: 8,
-                      padding: "12px 18px",
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      boxShadow: "0 4px 15px rgba(2, 132, 199, 0.35)",
-                      transition: "transform 0.15s ease",
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.transform = "translateY(-1px)"}
-                    onMouseLeave={e => e.currentTarget.style.transform = "translateY(0)"}
-                  >
-                    <CreditCard size={15} color="#ffffff" /> Instant Checkout (PayU / Razorpay)
-                  </button>
-
-                  <button
-                    onClick={() => handleSelectPricing(plan.name)}
-                    style={{
-                      width: "100%",
-                      background: isSelected ? "#E0F2FE" : "#F0F9FF",
-                      color: isSelected ? "#0284C7" : "#0F172A",
-                      border: `1px solid ${isSelected ? "#0284C7" : "#BAE6FD"}`,
-                      borderRadius: 8,
-                      padding: "10px 18px",
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    {isSelected ? (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                        <CheckCircle2 size={14} color="#0284C7" /> Selected for Consultation
-                      </span>
-                    ) : (
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                        Book Enterprise Trial & Demo <ArrowRight size={13} />
-                      </span>
-                    )}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Integrated Inbound Consultation Enquiry Form */}
-        <div
-          id="enquiry-booking"
-          onClick={() => triggerEnquiryIntentEmail(selectedPlan, "Direct Enquiry Form Click")}
+      {/* Main Content */}
+      <main style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", padding: "56px 24px 72px" }}>
+        {/* Hero 12-Col Grid */}
+        <section
           style={{
-          maxWidth: 900,
-          margin: "0 auto",
-          background: "#ffffff",
-          border: "2px solid #BAE6FD",
-          borderRadius: 20,
-          padding: "36px 36px",
-          backdropFilter: "blur(14px)",
-          boxShadow: "0 16px 45px rgba(2, 132, 199, 0.10)"
-        }}>
-          <div style={{ textAlign: "center", marginBottom: 26 }}>
-            <div style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              background: "#E0F2FE",
-              border: "1px solid #38bdf8",
-              color: "#0369a1",
-              padding: "4px 14px",
-              borderRadius: 16,
-              fontSize: 11.5,
-              fontWeight: 700,
-              letterSpacing: 0.5,
-              marginBottom: 12
-            }}>
-              <Sparkles size={13} /> Active Tier Selected: {selectedPlan}
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
+            gap: 40,
+            alignItems: "center",
+          }}
+        >
+          {/* Left Column */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ color: "#22d3ee", fontSize: 13, fontWeight: 600 }}>
+              Zero-Manual-QA Platform · Call, Chat, Bot &amp; Email · Multilingual
             </div>
-            <h3 style={{ fontSize: 26, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-              Request Your Pilot Setup & Migration Consultation
-            </h3>
-            <p style={{ fontSize: 13.5, color: "#334155", marginTop: 4 }}>
-              Submit your team requirements. An enterprise solutions engineer will deploy your custom acoustic sandbox within 2 business hours.
+
+            <h1
+              className="font-display"
+              style={{
+                fontSize: "clamp(2.25rem, 4vw, 3rem)",
+                fontWeight: 700,
+                lineHeight: 1.12,
+                letterSpacing: "-0.025em",
+                color: "#ffffff",
+                margin: 0,
+              }}
+            >
+              Replace Manual QA &amp; Lead Workflows With{" "}
+              <span style={{ color: "#22d3ee" }}>Qalyzer AI</span>
+            </h1>
+
+            <p style={{ color: "#cbd5e1", fontSize: 15.5, lineHeight: 1.625, maxWidth: 560, margin: 0 }}>
+              Upload your product rules and SOPs, generate weighted parameters and scripts
+              automatically, segregate languages, audit 100% of calls, chats, bots, and emails,
+              run RCA and re-audits, tier agents for coaching or PIP, and track every report.
             </p>
-          </div>
 
-          {enquirySuccess && (
-            <div style={{ background: "rgba(34, 197, 94, 0.2)", border: "1px solid #86efac", borderRadius: 8, padding: 14, marginBottom: 20, display: "flex", alignItems: "center", gap: 10, fontSize: 13.5 }}>
-              <CheckCircle2 size={18} color="#86efac" />
-              <span>Thank you! Your consultation request has been received. Our Enterprise Solutions team will contact you shortly.</span>
-            </div>
-          )}
-
-          {enquiryError && (
-            <div style={{ background: "rgba(244, 63, 94, 0.2)", border: "1px solid #fda4af", borderRadius: 8, padding: 14, marginBottom: 20, display: "flex", alignItems: "center", gap: 10, fontSize: 13.5 }}>
-              <AlertCircle size={18} color="#fda4af" />
-              <span>{enquiryError}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleEnquirySubmit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 18 }}>
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6, color: "#334155" }}>Full Name *</label>
-              <input
-                required
-                type="text"
-                placeholder="e.g. Vikram Singhania"
-                value={formData.name}
-                onChange={e => setFormData({ ...formData, name: e.target.value })}
-                style={{ width: "100%", background: "#ffffff", border: "1px solid #BAE6FD", borderRadius: 7, padding: "11px 13px", color: "#0F172A", fontSize: 13.5, boxSizing: "border-box" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6, color: "#334155" }}>Business Email *</label>
-              <input
-                required
-                type="email"
-                placeholder="e.g. vikram@enterprise.com"
-                value={formData.email}
-                onChange={e => setFormData({ ...formData, email: e.target.value })}
-                style={{ width: "100%", background: "#ffffff", border: "1px solid #BAE6FD", borderRadius: 7, padding: "11px 13px", color: "#0F172A", fontSize: 13.5, boxSizing: "border-box" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6, color: "#334155" }}>Phone Number *</label>
-              <input
-                required
-                type="tel"
-                placeholder="e.g. +91 98200 12345"
-                value={formData.phone}
-                onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                style={{ width: "100%", background: "#ffffff", border: "1px solid #BAE6FD", borderRadius: 7, padding: "11px 13px", color: "#0F172A", fontSize: 13.5, boxSizing: "border-box" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6, color: "#334155" }}>Company Name</label>
-              <input
-                type="text"
-                placeholder="e.g. Acme Financial / Global BPO"
-                value={formData.company_name}
-                onChange={e => setFormData({ ...formData, company_name: e.target.value })}
-                style={{ width: "100%", background: "#ffffff", border: "1px solid #BAE6FD", borderRadius: 7, padding: "11px 13px", color: "#0F172A", fontSize: 13.5, boxSizing: "border-box" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6, color: "#334155" }}>Agent Seat Size</label>
-              <select
-                value={formData.team_size}
-                onChange={e => setFormData({ ...formData, team_size: e.target.value })}
-                style={{ width: "100%", background: "#f0f9ff", border: "1px solid #BAE6FD", borderRadius: 7, padding: "11px 13px", color: "#0F172A", fontSize: 13.5 }}
-              >
-                <option value="1-5 Agents">1 - 5 Agents (Starter)</option>
-                <option value="5-20 Agents">5 - 20 Agents (Growth)</option>
-                <option value="20-50 Agents">20 - 50 Agents (Growth+)</option>
-                <option value="50-200 Agents">50 - 200 Agents (Enterprise)</option>
-                <option value="200+ Agents">200+ Enterprise Scale</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6, color: "#334155" }}>Preferred Consultation Timeline</label>
-              <input
-                type="text"
-                placeholder="e.g. Tomorrow 3:00 PM IST"
-                value={formData.preferred_schedule}
-                onChange={e => setFormData({ ...formData, preferred_schedule: e.target.value })}
-                style={{ width: "100%", background: "#ffffff", border: "1px solid #BAE6FD", borderRadius: 7, padding: "11px 13px", color: "#0F172A", fontSize: 13.5, boxSizing: "border-box" }}
-              />
-            </div>
-
-            <div style={{ gridColumn: "1 / -1" }}>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 600, marginBottom: 6, color: "#334155" }}>Telephony & Compliance Requirements *</label>
-              <textarea
-                required
-                rows={3}
-                placeholder="Describe your current QA challenges (e.g. Hindi/English speech accuracy, Knowlarity integration, missed upsells detection, ISO 9001 governance)..."
-                value={formData.message}
-                onChange={e => setFormData({ ...formData, message: e.target.value })}
-                style={{ width: "100%", background: "#ffffff", border: "1px solid #BAE6FD", borderRadius: 7, padding: "11px 13px", color: "#0F172A", fontSize: 13.5, boxSizing: "border-box", fontFamily: "inherit" }}
-              />
-            </div>
-
-            <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "center", marginTop: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", paddingTop: 4 }}>
               <button
-                type="submit"
-                disabled={submittingEnquiry}
+                type="button"
+                onClick={() => onEnterConsole && onEnterConsole("dashboard")}
                 style={{
-                  background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
-                  color: "#FFFFFF",
-                  border: "none",
-                  borderRadius: 8,
-                  padding: "13px 36px",
-                  fontSize: 15,
-                  fontWeight: 700,
-                  cursor: submittingEnquiry ? "not-allowed" : "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
                   gap: 8,
-                  boxShadow: "0 6px 20px #BAE6FD",
+                  backgroundColor: "#6366f1",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "11px 20px",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: "pointer",
                 }}
               >
-                {submittingEnquiry ? <RefreshCw size={16} className="spin" /> : <Mail size={16} />}
-                {submittingEnquiry ? "Submitting Request..." : "Submit Consultation & Pilot Request"}
+                Run Interactive Demo Class <ArrowRight size={16} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onEnterConsole && onEnterConsole("dashboard")}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  backgroundColor: "#151f36",
+                  color: "#f1f5f9",
+                  border: "1px solid #243252",
+                  borderRadius: 8,
+                  padding: "11px 20px",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Open Full Dashboard
               </button>
             </div>
-          </form>
-        </div>
-      </section>
-
-      {/* -------------------- 7. Leadership & Engineering Team -------------------- */}
-      <section id="team" style={{ maxWidth: 1320, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 44 }}>
-          <div style={{
-            display: "inline-block",
-            background: "#E0F2FE",
-            border: "1px solid #BAE6FD",
-            color: "#0369a1",
-            padding: "4px 14px",
-            borderRadius: 16,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            marginBottom: 12
-          }}>
-            Executive Leadership & Engineering
           </div>
-          <h2 style={{ fontSize: 34, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-            The Pioneers Behind AuditAI
-          </h2>
-          <p style={{ fontSize: 15, color: "#334155", maxWidth: 650, margin: "10px auto 0" }}>
-            Combining world-class speech analytics research, telecom infrastructure, and enterprise ISO quality governance.
-          </p>
-        </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20 }}>
-          {team.map((m) => (
+          {/* Right Column — 4-Slide Showcase Card */}
+          <div
+            style={{
+              backgroundColor: "rgba(14, 21, 37, 0.95)",
+              border: "1px solid #243252",
+              borderRadius: 12,
+              padding: 24,
+              display: "flex",
+              flexDirection: "column",
+              gap: 20,
+            }}
+          >
+            <div>
+              <div style={{ color: "#22d3ee", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, fontWeight: 600, marginBottom: 8 }}>
+                {activeSlide.eyebrow}
+              </div>
+              <h2 className="font-display" style={{ color: "#ffffff", fontSize: 20, fontWeight: 700, margin: "0 0 8px" }}>
+                {activeSlide.title}
+              </h2>
+              <p style={{ color: "#94a3b8", fontSize: 13.5, lineHeight: 1.6, margin: 0 }}>
+                {activeSlide.desc}
+              </p>
+            </div>
+
             <div
-              key={m.id}
               style={{
-                background: "#FFFFFF",
-                border: "1px solid #BAE6FD",
-                borderRadius: 14,
-                padding: 24,
-                textAlign: "center",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                backdropFilter: "blur(10px)",
+                display: "grid",
+                gridTemplateColumns: "repeat(3, 1fr)",
+                gap: 12,
+                borderTop: "1px solid #243252",
+                borderBottom: "1px solid #243252",
+                padding: "16px 0",
               }}
             >
-              <img
-                src={m.avatar || m.avatar_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"}
-                alt={m.name}
-                style={{ width: 84, height: 84, borderRadius: "50%", objectFit: "cover", border: "3px solid #38bdf8", marginBottom: 14, boxShadow: "0 0 16px #7dd3fc" }}
-              />
-              <div style={{ fontSize: 17, fontWeight: 700, fontFamily: "Space Grotesk" }}>{m.name}</div>
-              <div style={{ fontSize: 12, color: "#0369a1", fontWeight: 600, marginTop: 2, marginBottom: 10 }}>{m.role}</div>
-              <div style={{ fontSize: 12.5, color: "#334155", lineHeight: 1.5, marginBottom: 14 }}>{m.bio}</div>
-
-              {(m.linkedin || m.linkedin_url) && (
-                <a
-                  href={m.linkedin || m.linkedin_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#0F172A", fontSize: 11.5, fontWeight: 600, textDecoration: "none", background: "#BAE6FD", border: "1px solid #BAE6FD", padding: "4px 10px", borderRadius: 6 }}
-                >
-                  Connect on LinkedIn <ArrowUpRight size={12} color="#0284C7" />
-                </a>
-              )}
+              {activeSlide.metrics.map((m, idx) => (
+                <div key={idx}>
+                  <div
+                    style={{
+                      color: "#ffffff",
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontVariantNumeric: "tabular-nums",
+                      fontSize: 20,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {m.value}
+                  </div>
+                  <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 2 }}>{m.label}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* -------------------- 8. Executive FAQs Section -------------------- */}
-      <section id="faqs" style={{ maxWidth: 1050, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ textAlign: "center", marginBottom: 40 }}>
-          <div style={{
-            display: "inline-block",
-            background: "#E0F2FE",
-            border: "1px solid #BAE6FD",
-            color: "#0369a1",
-            padding: "4px 14px",
-            borderRadius: 16,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 0.6,
-            textTransform: "uppercase",
-            marginBottom: 10
-          }}>
-            Executive FAQs
-          </div>
-          <h2 style={{ fontSize: 32, fontWeight: 800, fontFamily: "Space Grotesk" }}>
-            Got Questions? We Have Answers
-          </h2>
-        </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <div role="tablist" aria-label="Showcase slides" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                {SLIDES.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === slideIdx}
+                    aria-label={`Slide ${idx + 1}`}
+                    onClick={() => setSlideIdx(idx)}
+                    style={{
+                      height: 8,
+                      width: idx === slideIdx ? 28 : 10,
+                      borderRadius: 9999,
+                      border: "none",
+                      backgroundColor: idx === slideIdx ? "#22d3ee" : "#243252",
+                      cursor: "pointer",
+                      transition: "all 0.2s ease",
+                    }}
+                  />
+                ))}
+              </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {faqs.map((f, idx) => {
-            const isOpen = activeFaq === idx;
-            return (
-              <div
-                key={f.id || idx}
-                style={{
-                  background: "#FFFFFF",
-                  border: "1px solid #BAE6FD",
-                  borderRadius: 10,
-                  overflow: "hidden",
-                  transition: "all 0.2s ease",
-                  backdropFilter: "blur(8px)",
-                }}
-              >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <button
-                  onClick={() => setActiveFaq(isOpen ? null : idx)}
+                  type="button"
+                  aria-label="Previous slide"
+                  onClick={() => setSlideIdx((prev) => (prev - 1 + SLIDES.length) % SLIDES.length)}
                   style={{
-                    width: "100%",
-                    textAlign: "left",
-                    background: "none",
-                    border: "none",
-                    padding: "16px 20px",
-                    display: "flex",
-                    justifyContent: "space-between",
+                    display: "inline-flex",
                     alignItems: "center",
-                    color: "#0F172A",
-                    fontSize: 15,
+                    justifyContent: "center",
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    backgroundColor: "#151f36",
+                    border: "1px solid #243252",
+                    color: "#cbd5e1",
+                    cursor: "pointer",
+                  }}
+                >
+                  <ChevronLeft size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlideIdx((prev) => (prev + 1) % SLIDES.length)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    height: 32,
+                    padding: "0 12px",
+                    borderRadius: 8,
+                    backgroundColor: "#151f36",
+                    border: "1px solid #243252",
+                    color: "#f1f5f9",
+                    fontSize: 12.5,
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
                 >
-                  <span>{f.question}</span>
-                  {isOpen ? <ChevronUp size={18} color="#0284C7" /> : <ChevronDown size={18} color="#0284C7" />}
+                  Next Slide <ChevronRight size={14} />
                 </button>
-                {isOpen && (
-                  <div style={{ padding: "0 20px 18px", color: "#334155", fontSize: 13.5, lineHeight: 1.6, borderTop: "1px solid #BAE6FD", paddingTop: 12 }}>
-                    {f.answer}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* KPI Stat Strip */}
+        <section
+          id="capabilities"
+          aria-label="Platform coverage benchmarks"
+          style={{
+            marginTop: 56,
+            borderTop: "1px solid rgba(36, 50, 82, 0.7)",
+            borderBottom: "1px solid rgba(36, 50, 82, 0.7)",
+            padding: "28px 0",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: 24,
+          }}
+        >
+          <div>
+            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", fontSize: 26, fontWeight: 700, color: "#ffffff" }}>100%</div>
+            <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>Autonomous audit coverage across Call, Chat, Bot &amp; Email</div>
+          </div>
+          <div>
+            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", fontSize: 26, fontWeight: 700, color: "#ffffff" }}>6,420</div>
+            <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>Monthly interactions audited in EN, HI &amp; TA queues</div>
+          </div>
+          <div>
+            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", fontSize: 26, fontWeight: 700, color: "#34d399" }}>+18.5%</div>
+            <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>Verified pass-rate lift after RCA &amp; re-audit loop</div>
+          </div>
+          <div>
+            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", fontSize: 26, fontWeight: 700, color: "#22d3ee" }}>79.4%</div>
+            <div style={{ color: "#94a3b8", fontSize: 13, marginTop: 4 }}>First Contact Resolution tracked by root-cause cluster</div>
+          </div>
+        </section>
+
+        {/* Live Channel Audit Preview */}
+        <section id="channels" style={{ marginTop: 64 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", marginBottom: 24 }}>
+            <div>
+              <h2 className="font-display" style={{ color: "#ffffff", fontSize: 24, fontWeight: 700, margin: 0 }}>
+                Live Channel Audit Preview
+              </h2>
+              <p style={{ color: "#94a3b8", fontSize: 14, marginTop: 6, marginBottom: 0 }}>
+                Select a support channel to see how Qalyzer scores real interactions, isolates deductions, and produces coaching rewrites.
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Channel audit preview"
+              style={{
+                display: "inline-flex",
+                backgroundColor: "#0e1525",
+                border: "1px solid #243252",
+                borderRadius: 10,
+                padding: 4,
+                gap: 4,
+              }}
+            >
+              {["Call", "Chat", "Bot", "Email"].map((ch) => (
+                <button
+                  key={ch}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeChannel === ch}
+                  onClick={() => setActiveChannel(ch)}
+                  style={{
+                    backgroundColor: activeChannel === ch ? "#6366f1" : "transparent",
+                    color: activeChannel === ch ? "#ffffff" : "#94a3b8",
+                    border: "none",
+                    borderRadius: 7,
+                    padding: "7px 16px",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  {ch}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ backgroundColor: "#0e1525", border: "1px solid #243252", borderRadius: 12, overflow: "hidden" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                flexWrap: "wrap",
+                padding: "14px 20px",
+                borderBottom: "1px solid #243252",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 13 }}>
+                <span style={{ color: "#e2e8f0", fontWeight: 600 }}>{channelData.meta}</span>
+                <span style={{ color: "#22d3ee", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600 }}>{channelData.score}</span>
+                <span style={{ color: channelData.statusColor, fontWeight: 600 }}>{channelData.status}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onEnterConsole && onEnterConsole(channelData.targetTab)}
+                style={{
+                  backgroundColor: "#151f36",
+                  border: "1px solid #243252",
+                  color: "#e2e8f0",
+                  borderRadius: 8,
+                  padding: "6px 12px",
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                {channelData.cta}
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+              <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, borderRight: "1px solid rgba(36, 50, 82, 0.7)" }}>
+                <div>
+                  <div style={{ color: "#94a3b8", fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>{channelData.inputLabel}</div>
+                  <div style={{ color: "#f1f5f9", fontSize: 14, lineHeight: 1.6 }}>{channelData.inputText}</div>
+                </div>
+                <div style={{ borderTop: "1px solid rgba(36, 50, 82, 0.7)", paddingTop: 16 }}>
+                  <div style={{ color: "#94a3b8", fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>{channelData.responseLabel}</div>
+                  <div style={{ color: "#cbd5e1", fontSize: 14, lineHeight: 1.6 }}>{channelData.responseText}</div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+                <div>
+                  <div style={{ color: "#f87171", fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>AI Deduction Flag</div>
+                  <div style={{ color: "#fca5a5", fontSize: 14, lineHeight: 1.6 }}>{channelData.flagText}</div>
+                </div>
+                <div
+                  style={{
+                    backgroundColor: "rgba(16, 185, 129, 0.08)",
+                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    borderRadius: 10,
+                    padding: 14,
+                  }}
+                >
+                  <div style={{ color: "#34d399", fontSize: 11.5, fontWeight: 600, marginBottom: 6 }}>What Could Have Been Done Better</div>
+                  <div style={{ color: "#d1fae5", fontSize: 13.5, lineHeight: 1.6 }}>{channelData.betterText}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* End-to-End Quality Engine Architecture */}
+        <section id="workflow" style={{ marginTop: 64 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", marginBottom: 24 }}>
+            <div>
+              <h2 className="font-display" style={{ color: "#ffffff", fontSize: 24, fontWeight: 700, margin: 0 }}>
+                End-to-End Quality Engine Architecture
+              </h2>
+              <p style={{ color: "#94a3b8", fontSize: 14, marginTop: 6, marginBottom: 0 }}>
+                Every workflow in the live demo platform connects product policies directly to auditing, coaching, and stakeholder reporting.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onEnterConsole && onEnterConsole("dashboard")}
+              style={{ background: "none", border: "none", color: "#22d3ee", fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}
+            >
+              Launch 5-Step Guided Walkthrough →
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20 }}>
+            {WORKFLOW_CARDS.map((card) => (
+              <div
+                key={card.num}
+                style={{
+                  backgroundColor: "#0e1525",
+                  border: "1px solid #243252",
+                  borderRadius: 12,
+                  padding: 24,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: 16,
+                }}
+              >
+                <div>
+                  <div style={{ color: "#22d3ee", fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
+                    {card.num}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* -------------------- 9. Contact Info Section -------------------- */}
-      <section id="contact" style={{ maxWidth: 1320, margin: "0 auto", padding: "75px 24px", borderTop: "1px solid #BAE6FD" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 24 }}>
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 12, padding: 22, backdropFilter: "blur(8px)" }}>
-            <Mail size={22} style={{ marginBottom: 10, color: "#0369a1" }} />
-            <div style={{ fontSize: 15, fontWeight: 700, fontFamily: "Space Grotesk" }}>Email Support & Sales</div>
-            <div style={{ fontSize: 13, color: "#334155", marginTop: 4 }}>General: {contactInfo.email}</div>
-            <div style={{ fontSize: 13, color: "#334155" }}>Enterprise Sales: {contactInfo.salesEmail}</div>
-          </div>
-
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 12, padding: 22, backdropFilter: "blur(8px)" }}>
-            <Phone size={22} style={{ marginBottom: 10, color: "#0369a1" }} />
-            <div style={{ fontSize: 15, fontWeight: 700, fontFamily: "Space Grotesk" }}>Corporate Phone Lines</div>
-            <div style={{ fontSize: 13, color: "#334155", marginTop: 4 }}>Main: {contactInfo.phone}</div>
-            <div style={{ fontSize: 13, color: "#334155" }}>24/7 SLA Hotline: {contactInfo.emergencyHotline}</div>
-          </div>
-
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 12, padding: 22, backdropFilter: "blur(8px)" }}>
-            <Clock size={22} style={{ marginBottom: 10, color: "#0369a1" }} />
-            <div style={{ fontSize: 15, fontWeight: 700, fontFamily: "Space Grotesk" }}>Operating Hours</div>
-            <div style={{ fontSize: 13, color: "#334155", marginTop: 4 }}>{contactInfo.supportHours}</div>
-          </div>
-
-          <div style={{ background: "#FFFFFF", border: "1px solid #BAE6FD", borderRadius: 12, padding: 22, backdropFilter: "blur(8px)" }}>
-            <MapPin size={22} style={{ marginBottom: 10, color: "#0369a1" }} />
-            <div style={{ fontSize: 15, fontWeight: 700, fontFamily: "Space Grotesk" }}>Headquarters</div>
-            <div style={{ fontSize: 12.5, color: "#334155", marginTop: 4, lineHeight: 1.4 }}>{contactInfo.address}</div>
-          </div>
-        </div>
-      </section>
-
-      {/* -------------------- 10. Premium ISO Standard Footer -------------------- */}
-      <footer style={{ borderTop: "1px solid #BAE6FD", background: "#ffffff", padding: "45px 24px 34px" }}>
-        <div style={{ maxWidth: 1320, margin: "0 auto", display: "flex", flexDirection: "column", gap: 26 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 6, background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Sparkles size={18} />
-              </div>
-              <span style={{ fontSize: 18, fontWeight: 800, fontFamily: "Space Grotesk" }}>AuditAI Qalyzer v2.0</span>
-              <span style={{ fontSize: 10, color: "#0369a1", border: "1px solid #7dd3fc", padding: "2px 6px", borderRadius: 4, marginLeft: 6 }}>
-                ISO 9001:2015 & 27001
-              </span>
-            </div>
-
-            {/* Footer Login Buttons */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <button
-                onClick={() => onOpenAdminLogin && onOpenAdminLogin()}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "#bae6fd",
-                  border: "1px solid #BAE6FD",
-                  color: "#0F172A",
-                  borderRadius: 6,
-                  padding: "8px 14px",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                <ShieldCheck size={13} color="#0284C7" /> Administrator Login
-              </button>
-
-              <button
-                onClick={() => onOpenClientLogin && onOpenClientLogin()}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "#BAE6FD",
-                  border: "1px solid #38bdf8",
-                  color: "#0F172A",
-                  borderRadius: 6,
-                  padding: "8px 14px",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                <UserCheck size={13} color="#0284C7" /> Partner / Client Login
-              </button>
-
-              <button
-                onClick={() => onEnterConsole && onEnterConsole()}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)",
-                  color: "#FFFFFF",
-                  border: "none",
-                  borderRadius: 6,
-                  padding: "8px 16px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  boxShadow: "0 2px 10px #7dd3fc",
-                }}
-              >
-                Launch Console <ArrowRight size={13} />
-              </button>
-            </div>
-          </div>
-
-          <div style={{ height: 1, background: "#BAE6FD" }} />
-
-          {/* Legal Policies Quick Links */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14, fontSize: 12, color: "#334155" }}>
-            <div>{footer.copyright}</div>
-
-            <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-              <button onClick={() => setActiveLegalModal("privacy")} style={{ background: "none", border: "none", color: "#0369a1", fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>Privacy Policy</button>
-              <button onClick={() => setActiveLegalModal("terms")} style={{ background: "none", border: "none", color: "#0369a1", fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>Terms & Conditions</button>
-              <button onClick={() => setActiveLegalModal("usage")} style={{ background: "none", border: "none", color: "#0369a1", fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>Platform Usage Rights</button>
-              <button onClick={() => setActiveLegalModal("refund")} style={{ background: "none", border: "none", color: "#0369a1", fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>Refund Policy</button>
-            </div>
-          </div>
-
-          <div style={{ fontSize: 11, color: "#0369a1", textAlign: "center", lineHeight: 1.5 }}>
-            {footer.disclaimer}
-          </div>
-        </div>
-      </footer>
-
-      {/* -------------------- Interactive Dual-Gateway Direct Checkout Modal -------------------- */}
-      {showCheckoutModal && checkoutPlan && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(4, 12, 25, 0.88)", backdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: 16 }}>
-          <div style={{ width: 560, maxWidth: "100%", maxHeight: "90vh", background: "#FFFFFF", border: "2px solid #0284C7", borderRadius: 16, padding: 28, display: "flex", flexDirection: "column", color: "#0F172A", boxShadow: "0 20px 50px rgba(0,0,0,0.7)", overflowY: "auto" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, borderBottom: "1px solid #FFFFFF", paddingBottom: 14 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 34, height: 34, borderRadius: 8, background: "#E0F2FE", border: "1px solid #38bdf8", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <CreditCard size={18} color="#0284C7" />
+                  <h3 className="font-display" style={{ color: "#ffffff", fontSize: 18, fontWeight: 700, margin: "0 0 8px" }}>
+                    {card.title}
+                  </h3>
+                  <p style={{ color: "#94a3b8", fontSize: 13.5, lineHeight: 1.6, margin: 0 }}>
+                    {card.desc}
+                  </p>
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 18, color: "#0F172A", fontWeight: 700 }}>
-                    Instant Checkout & Activation
-                  </h3>
-                  <div style={{ fontSize: 12, color: "#334155" }}>Dual Gateway: PayU & Razorpay Supported</div>
+                  <button
+                    type="button"
+                    onClick={() => onEnterConsole && onEnterConsole(card.targetTab)}
+                    style={{
+                      backgroundColor: "#151f36",
+                      border: "1px solid #243252",
+                      color: "#f1f5f9",
+                      borderRadius: 8,
+                      padding: "8px 14px",
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {card.cta}
+                  </button>
                 </div>
               </div>
-              <button onClick={() => setShowCheckoutModal(false)} style={{ background: "none", border: "none", color: "#334155", cursor: "pointer" }}>
-                <X size={20} />
-              </button>
-            </div>
+            ))}
+          </div>
+        </section>
 
-            {/* Plan Summary Badge */}
-            <div style={{ background: "#f0f9ff", border: "1px solid #FFFFFF", borderRadius: 12, padding: 16, marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        {/* Pilot & Deployment Tiers */}
+        <section id="plans" style={{ marginTop: 64 }}>
+          <div style={{ marginBottom: 24 }}>
+            <h2 className="font-display" style={{ color: "#ffffff", fontSize: 24, fontWeight: 700, margin: 0 }}>
+              Pilot &amp; Deployment Tiers
+            </h2>
+            <p style={{ color: "#94a3b8", fontSize: 14, marginTop: 6, marginBottom: 0 }}>
+              Start with a 200-interaction historical audit pilot before rolling out 100% coverage across all support queues.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20 }}>
+            {PLANS.map((plan) => {
+              const isSelected = selectedPlan === plan.id;
+              return (
+                <div
+                  key={plan.id}
+                  style={{
+                    backgroundColor: "#0e1525",
+                    border: `1px solid ${isSelected ? "rgba(129, 140, 248, 0.7)" : "#243252"}`,
+                    borderRadius: 12,
+                    padding: 24,
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    gap: 20,
+                  }}
+                >
+                  <div>
+                    <div style={{ color: "#22d3ee", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>{plan.eyebrow}</div>
+                    <h3 className="font-display" style={{ color: "#ffffff", fontSize: 20, fontWeight: 700, margin: 0 }}>{plan.name}</h3>
+                    <div style={{ marginTop: 12 }}>
+                      <div style={{ color: "#ffffff", fontFamily: "'JetBrains Mono', monospace", fontSize: 28, fontWeight: 700 }}>{plan.price}</div>
+                      <div style={{ color: "#94a3b8", fontSize: 12.5, marginTop: 2 }}>{plan.sub}</div>
+                    </div>
+
+                    <div style={{ borderTop: "1px solid #243252", marginTop: 18, paddingTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+                      {plan.specs.map(([k, v]) => (
+                        <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13 }}>
+                          <span style={{ color: "#94a3b8" }}>{k}</span>
+                          <span style={{ color: "#e2e8f0", fontWeight: 600, textAlign: "right" }}>{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <a
+                    href="#request-pilot"
+                    onClick={() => {
+                      setSelectedPlan(plan.id);
+                      setPilotForm((prev) => ({ ...prev, plan: plan.id }));
+                    }}
+                    style={{
+                      display: "block",
+                      textAlign: "center",
+                      textDecoration: "none",
+                      backgroundColor: isSelected ? "#6366f1" : "#151f36",
+                      border: `1px solid ${isSelected ? "#6366f1" : "#243252"}`,
+                      color: "#ffffff",
+                      borderRadius: 8,
+                      padding: "10px 16px",
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {isSelected ? `Selected: ${plan.name}` : `Choose ${plan.name}`}
+                  </a>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Book a Live Demo or Start a 200-Ticket Pilot */}
+        <section
+          id="request-pilot"
+          style={{
+            marginTop: 64,
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gap: 32,
+            alignItems: "start",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <h2 className="font-display" style={{ color: "#ffffff", fontSize: 24, fontWeight: 700, margin: 0 }}>
+              Book a Live Demo or Start a 200-Ticket Pilot
+            </h2>
+            <p style={{ color: "#94a3b8", fontSize: 14, lineHeight: 1.6, margin: 0 }}>
+              Share your team size and active support channels to schedule a guided walkthrough with your own SOPs and multilingual sample transcripts.
+            </p>
+            <dl style={{ borderTop: "1px solid #243252", paddingTop: 16, display: "flex", flexDirection: "column", gap: 10, fontSize: 13.5 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <dt style={{ color: "#94a3b8" }}>Pilot Setup Fee</dt>
+                <dd style={{ color: "#ffffff", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, margin: 0 }}>₹0</dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <dt style={{ color: "#94a3b8" }}>Historical Batch Audit</dt>
+                <dd style={{ color: "#e2e8f0", fontWeight: 600, margin: 0 }}>200 tickets in 48h</dd>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <dt style={{ color: "#94a3b8" }}>Supported Queues</dt>
+                <dd style={{ color: "#22d3ee", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, margin: 0 }}>EN · HI · TA</dd>
+              </div>
+            </dl>
+          </div>
+
+          <form
+            onSubmit={handlePilotSubmit}
+            style={{
+              backgroundColor: "#0e1525",
+              border: "1px solid #243252",
+              borderRadius: 12,
+              padding: 24,
+              display: "flex",
+              flexDirection: "column",
+              gap: 16,
+            }}
+          >
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 700, color: "#0F172A" }}>{checkoutPlan.name}</div>
-                <div style={{ fontSize: 12, color: "#0369a1", marginTop: 2 }}>
-                  {typeof checkoutPlan.callMinutes === "number" ? checkoutPlan.callMinutes.toLocaleString() : checkoutPlan.callMinutes} Call Audits / Month • 30-Day Period
-                </div>
+                <label style={{ display: "block", color: "#cbd5e1", fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>Full Name</label>
+                <input
+                  value={pilotForm.name}
+                  onChange={(e) => setPilotForm({ ...pilotForm, name: e.target.value })}
+                  placeholder="Priya Sharma"
+                  style={{ width: "100%", backgroundColor: "#151f36", border: "1px solid #243252", borderRadius: 8, padding: "9px 12px", color: "#ffffff", fontSize: 13.5 }}
+                />
               </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 22, fontWeight: 800, color: "#0369a1" }}>₹{Number(checkoutPlan.price).toLocaleString()}</div>
-                <div style={{ fontSize: 11, color: "#334155" }}>+ 18% GST Invoiced</div>
+              <div>
+                <label style={{ display: "block", color: "#cbd5e1", fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>Work Email</label>
+                <input
+                  type="email"
+                  value={pilotForm.email}
+                  onChange={(e) => setPilotForm({ ...pilotForm, email: e.target.value })}
+                  placeholder="priya@company.com"
+                  style={{ width: "100%", backgroundColor: "#151f36", border: "1px solid #243252", borderRadius: 8, padding: "9px 12px", color: "#ffffff", fontSize: 13.5 }}
+                />
               </div>
             </div>
 
-            {/* Gateway Selection */}
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: "block", fontSize: 13, color: "#334155", marginBottom: 8, fontWeight: 600 }}>
-                Select Payment Gateway
-              </label>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                {[
-                  { id: "payu", title: "PayU Hosted Checkout", desc: "Cards, NetBanking, UPI (SHA-512)" },
-                  { id: "razorpay", title: "Razorpay Native Modal", desc: "Instant UPI QR & Cards (HMAC-SHA256)" },
-                ].map((gw) => {
-                  const isSel = selectedGateway === gw.id;
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }}>
+              <div>
+                <label style={{ display: "block", color: "#cbd5e1", fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>Support Team Size</label>
+                <select
+                  value={pilotForm.teamSize}
+                  onChange={(e) => setPilotForm({ ...pilotForm, teamSize: e.target.value })}
+                  style={{ width: "100%", backgroundColor: "#151f36", border: "1px solid #243252", borderRadius: 8, padding: "9px 12px", color: "#ffffff", fontSize: 13.5 }}
+                >
+                  <option value="10–25 agents">10–25 agents</option>
+                  <option value="25–100 agents">25–100 agents</option>
+                  <option value="100–500 agents">100–500 agents</option>
+                  <option value="500+ agents">500+ agents</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ display: "block", color: "#cbd5e1", fontSize: 12.5, fontWeight: 600, marginBottom: 6 }}>Deployment Plan</label>
+                <select
+                  value={pilotForm.plan}
+                  onChange={(e) => {
+                    setPilotForm({ ...pilotForm, plan: e.target.value });
+                    setSelectedPlan(e.target.value);
+                  }}
+                  style={{ width: "100%", backgroundColor: "#151f36", border: "1px solid #243252", borderRadius: 8, padding: "9px 12px", color: "#ffffff", fontSize: 13.5 }}
+                >
+                  <option value="Pilot Batch">Pilot Batch</option>
+                  <option value="Growth QA">Growth QA</option>
+                  <option value="Enterprise Suite">Enterprise Suite</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ color: "#cbd5e1", fontSize: 12.5, fontWeight: 600, marginBottom: 8 }}>Channels to Audit</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {["Call", "Chat", "Bot", "Email"].map((ch) => {
+                  const pressed = pilotForm.channels.includes(ch);
                   return (
                     <button
-                      key={gw.id}
-                      onClick={() => setSelectedGateway(gw.id)}
+                      key={ch}
+                      type="button"
+                      aria-pressed={pressed}
+                      onClick={() => toggleChannel(ch)}
                       style={{
-                        background: isSel ? "#E0F2FE" : "#f0f9ff",
-                        border: `2px solid ${isSel ? "#38bdf8" : "#FFFFFF"}`,
-                        borderRadius: 10,
-                        padding: "12px 14px",
-                        textAlign: "left",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        backgroundColor: pressed ? "rgba(99, 102, 241, 0.2)" : "#151f36",
+                        border: `1px solid ${pressed ? "rgba(129, 140, 248, 0.55)" : "#243252"}`,
+                        color: pressed ? "#ffffff" : "#94a3b8",
+                        borderRadius: 8,
+                        padding: "7px 14px",
+                        fontSize: 13,
+                        fontWeight: 600,
                         cursor: "pointer",
-                        transition: "all 0.15s ease",
                       }}
                     >
-                      <div style={{ fontSize: 13, fontWeight: 700, color: isSel ? "#38bdf8" : "#ffffff" }}>
-                        {gw.title}
-                      </div>
-                      <div style={{ fontSize: 11, color: "#334155", marginTop: 4 }}>
-                        {gw.desc}
-                      </div>
+                      {pressed && <Check size={13} color="#22d3ee" />} {ch}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Contact Details Form */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 20 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 12.5, color: "#334155", marginBottom: 4, fontWeight: 600 }}>
-                  Billing Contact Name
-                </label>
-                <input
-                  type="text"
-                  value={checkoutForm.name}
-                  onChange={(e) => setCheckoutForm({ ...checkoutForm, name: e.target.value })}
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    background: "#f0f9ff",
-                    border: "1px solid #FFFFFF",
-                    borderRadius: 8,
-                    padding: "9px 12px",
-                    color: "#0F172A",
-                    fontSize: 13.5,
-                    outline: "none",
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: 12.5, color: "#334155", marginBottom: 4, fontWeight: 600 }}>
-                    Work Email (For Tax Invoice)
-                  </label>
-                  <input
-                    type="email"
-                    value={checkoutForm.email}
-                    onChange={(e) => setCheckoutForm({ ...checkoutForm, email: e.target.value })}
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      background: "#f0f9ff",
-                      border: "1px solid #FFFFFF",
-                      borderRadius: 8,
-                      padding: "9px 12px",
-                      color: "#0F172A",
-                      fontSize: 13.5,
-                      outline: "none",
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: "block", fontSize: 12.5, color: "#334155", marginBottom: 4, fontWeight: 600 }}>
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={checkoutForm.phone}
-                    onChange={(e) => setCheckoutForm({ ...checkoutForm, phone: e.target.value })}
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      background: "#f0f9ff",
-                      border: "1px solid #FFFFFF",
-                      borderRadius: 8,
-                      padding: "9px 12px",
-                      color: "#0F172A",
-                      fontSize: 13.5,
-                      outline: "none",
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {checkoutError && (
-              <div style={{ background: "rgba(239,68,68,0.15)", border: "1px solid #ef4444", color: "#dc2626", padding: "10px 14px", borderRadius: 8, fontSize: 13, marginBottom: 16 }}>
-                {checkoutError}
+            {pilotSubmitted && (
+              <div style={{ backgroundColor: "rgba(16, 185, 129, 0.12)", border: "1px solid rgba(16, 185, 129, 0.4)", color: "#34d399", borderRadius: 8, padding: "10px 12px", fontSize: 13 }}>
+                ✓ Pilot request received. Click Open Full Dashboard above to explore the live console.
               </div>
             )}
 
-            {/* Actions */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <button
-                onClick={handleProceedCheckout}
-                disabled={checkoutLoading}
-                style={{
-                  background: "linear-gradient(135deg, #0284c7 0%, #2563eb 100%)",
-                  color: "#FFFFFF",
-                  border: "none",
-                  borderRadius: 8,
-                  padding: "13px",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  boxShadow: "0 4px 15px rgba(2, 132, 199, 0.4)",
-                }}
-              >
-                {checkoutLoading ? "Connecting Secure Gateway..." : `Proceed to Secure ${selectedGateway.toUpperCase()} Payment`}
-                <ArrowRight size={15} />
-              </button>
+            <button
+              type="submit"
+              style={{
+                backgroundColor: "#6366f1",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 8,
+                padding: "11px 18px",
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Request Pilot &amp; Live Demo
+            </button>
+          </form>
+        </section>
+      </main>
 
-              <button
-                onClick={handleSimulateInstantPayment}
-                disabled={checkoutLoading}
-                style={{
-                  background: "#E0F2FE",
-                  color: "#0369a1",
-                  border: "1px solid #38bdf8",
-                  borderRadius: 8,
-                  padding: "10px",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                Instant Test Simulation (Verify Sandbox Activation)
-              </button>
-            </div>
+      {/* Footer */}
+      <footer
+        style={{
+          position: "relative",
+          zIndex: 10,
+          borderTop: "1px solid rgba(36, 50, 82, 0.7)",
+          padding: "24px",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1200,
+            margin: "0 auto",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 16,
+            flexWrap: "wrap",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span className="font-display" style={{ color: "#ffffff", fontWeight: 700, fontSize: 15 }}>Qalyzer</span>
+            <span style={{ color: "#94a3b8", fontSize: 13 }}>End-to-End AI Audit · Call · Chat · Bot · Email</span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => setActiveLegalKey("refund")}
+              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
+            >
+              Refund Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLegalKey("terms")}
+              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
+            >
+              Terms and Conditions
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLegalKey("privacy")}
+              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
+            >
+              Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLegalKey("agreement")}
+              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
+            >
+              Agreement Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => onEnterConsole && onEnterConsole("dashboard")}
+              style={{ background: "none", border: "none", color: "#cbd5e1", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
+            >
+              Demo Class
+            </button>
+            <button
+              type="button"
+              onClick={() => onEnterConsole && onEnterConsole("dashboard")}
+              style={{ background: "none", border: "none", color: "#22d3ee", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+            >
+              Dashboard
+            </button>
           </div>
         </div>
-      )}
+      </footer>
 
-      {/* -------------------- Payment Success Modal -------------------- */}
-      {paymentSuccessData && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(4, 12, 25, 0.92)", backdropFilter: "blur(12px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1200, padding: 16 }}>
-          <div style={{ width: 500, maxWidth: "100%", background: "#FFFFFF", border: "2px solid #10b981", borderRadius: 16, padding: 32, textAlign: "center", color: "#0F172A", boxShadow: "0 25px 60px rgba(16, 185, 129, 0.25)" }}>
-            <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(16, 185, 129, 0.15)", border: "2px solid #10b981", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
-              <CheckCircle2 size={36} color="#16a34a" />
-            </div>
-
-            <h2 style={{ margin: "0 0 10px 0", fontSize: 24, fontWeight: 800, color: "#0F172A" }}>
-              Subscription Successfully Activated!
-            </h2>
-
-            <p style={{ margin: "0 0 20px 0", fontSize: 14, color: "#334155", lineHeight: 1.6 }}>
-              Your transaction <strong>{paymentSuccessData.txnid}</strong> has been cryptographically verified through <strong>{paymentSuccessData.gateway.toUpperCase()}</strong>. Your multi-tenant quota has been updated and a GST tax invoice dispatched to your email.
-            </p>
-
-            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-              <button
-                onClick={() => {
-                  setPaymentSuccessData(null);
-                  if (onEnterConsole) onEnterConsole();
-                }}
-                style={{
-                  background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                  color: "#FFFFFF",
-                  border: "none",
-                  borderRadius: 8,
-                  padding: "12px 26px",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  boxShadow: "0 4px 15px rgba(16, 185, 129, 0.4)",
-                }}
-              >
-                Launch QA Console <ArrowRight size={16} />
-              </button>
-
-              <button
-                onClick={() => setPaymentSuccessData(null)}
-                style={{
-                  background: "#bae6fd",
-                  border: "1px solid #FFFFFF",
-                  color: "#334155",
-                  borderRadius: 8,
-                  padding: "12px 20px",
-                  fontSize: 14,
-                  cursor: "pointer",
-                }}
-              >
-                Stay on Home Page
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* -------------------- Legal Policy Dialog Modal -------------------- */}
-      {activeLegalModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(4, 12, 25, 0.85)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 16 }}>
-          <div style={{ width: 680, maxWidth: "100%", maxHeight: "85vh", background: "#ffffff", border: "2px solid #0284C7", borderRadius: 14, padding: 26, display: "flex", flexDirection: "column", color: "#0F172A", boxShadow: "0 16px 40px rgba(2, 132, 199, 0.10)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, borderBottom: "1px solid #BAE6FD", paddingBottom: 10 }}>
-              <div style={{ fontSize: 19, fontWeight: 700, fontFamily: "Space Grotesk", color: "#0369a1" }}>
-                {activeLegalModal === "privacy" && "Privacy Policy (ISO 27001)"}
-                {activeLegalModal === "terms" && "Terms and Conditions of Service"}
-                {activeLegalModal === "usage" && "Platform Usage Rights & SLA"}
-                {activeLegalModal === "refund" && "Subscription & Refund Policy"}
+      {activeLegalKey && LEGAL_POLICIES[activeLegalKey] && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(7, 11, 20, 0.82)", backdropFilter: "blur(4px)", zIndex: 90, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ width: "100%", maxWidth: 660, maxHeight: "85vh", overflowY: "auto", backgroundColor: "#0e1525", border: "1px solid #243252", borderRadius: 12, padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #243252", paddingBottom: 12 }}>
+              <div>
+                <div style={{ color: "#22d3ee", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace" }}>{LEGAL_POLICIES[activeLegalKey].eyebrow}</div>
+                <h3 className="font-display" style={{ color: "#ffffff", fontSize: 19, fontWeight: 700, margin: "4px 0 0" }}>{LEGAL_POLICIES[activeLegalKey].title}</h3>
               </div>
-              <button onClick={() => setActiveLegalModal(null)} style={{ background: "none", border: "none", color: "#0F172A", cursor: "pointer" }}><X size={20} /></button>
-            </div>
-
-            <div style={{ flex: 1, overflowY: "auto", fontSize: 13, lineHeight: 1.65, whiteSpace: "pre-line", color: "#334155", paddingRight: 6 }}>
-              {activeLegalModal === "privacy" && (legal.privacyPolicy || "Privacy Policy details active.")}
-              {activeLegalModal === "terms" && (legal.termsConditions || "Terms and conditions active.")}
-              {activeLegalModal === "usage" && (legal.platformUsageRights || "Platform usage rights active.")}
-              {activeLegalModal === "refund" && (legal.refundPolicy || "Refund policy active.")}
-            </div>
-
-            <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end" }}>
-              <button onClick={() => setActiveLegalModal(null)} style={{ background: "linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%)", color: "#ffffff", border: "none", borderRadius: 6, padding: "8px 20px", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
-                Close Document
+              <button type="button" onClick={() => setActiveLegalKey(null)} style={{ background: "#151f36", border: "1px solid #243252", color: "#cbd5e1", borderRadius: 8, padding: "6px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
+                Close
               </button>
+            </div>
+            <div style={{ color: "#cbd5e1", fontSize: 13.5, lineHeight: 1.65, display: "flex", flexDirection: "column", gap: 12 }}>
+              {LEGAL_POLICIES[activeLegalKey].sections.map((sec) => (
+                <div key={sec.heading}>
+                  <div style={{ color: "#ffffff", fontWeight: 700, marginBottom: 4 }}>{sec.heading}</div>
+                  <p style={{ margin: 0 }}>{sec.body}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

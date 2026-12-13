@@ -228,10 +228,27 @@ export const callsApi = {
   /** Tenant-wide real backend event log for the Audit Trail screen. */
   recentEvents: (limit = 100) => getList("/calls/events/recent", { limit }),
   flags: (callId) => get(`/calls/${callId}/flags`),
-  /** Re-evaluate completed call using applicable SOP and parameters without overwrite. */
-  reEvaluate: (id, { reason, retranscribe }) => post(`/calls/${id}/re-evaluate`, { reason, retranscribe }),
+  /** Re-evaluate completed call (manual human audit or AI re-evaluation). */
+  reEvaluate: (id, payload) => post(`/calls/${id}/re-evaluate`, payload),
   /** View history of all evaluation runs (scores, versions, reasons) for a call. */
   evaluations: (id) => get(`/calls/${id}/evaluations`),
+  /** Import calls from CSV upload into D1/backend pipeline. */
+  importCsv: (rows) => post("/calls/import-csv", { client_id: TENANT_ID, rows }),
+};
+
+/* -------------------- Omnichannel Chat & Email QA ------------------- */
+export const omnichannelApi = {
+  list: (channel) => getList("/omnichannel/audits", { client_id: TENANT_ID, ...(channel ? { channel } : {}) }),
+  create: (body) => post("/omnichannel/audits", { client_id: TENANT_ID, ...body }),
+  syncEmail: (connection_id) => post("/email/sync", { client_id: TENANT_ID, connection_id }),
+};
+
+/* ------------------------- Client CRM Sync -------------------------- */
+export const crmApi = {
+  list: () => getList("/crm/connections", { client_id: TENANT_ID }),
+  create: (body) => post("/crm/connections", { client_id: TENANT_ID, ...body }),
+  remove: (id) => del(`/crm/connections/${id}`),
+  sync: (connection_id, opts = {}) => post("/crm/sync", { client_id: TENANT_ID, connection_id, ...opts }),
 };
 
 /* ---------------------------- Setup data ---------------------------- */

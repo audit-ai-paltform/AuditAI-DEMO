@@ -328,3 +328,45 @@ CREATE TABLE IF NOT EXISTS enquiries (
   status TEXT NOT NULL DEFAULT 'NEW',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 11. Client CRM Connections for Audio Ingestion & Transcription
+CREATE TABLE IF NOT EXISTS crm_connections (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  label TEXT NOT NULL,
+  api_base_url TEXT NOT NULL,
+  api_key TEXT,
+  account_id TEXT,
+  webhook_secret TEXT,
+  status TEXT NOT NULL DEFAULT 'CONNECTED',
+  last_sync_at TEXT,
+  last_sync_count INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_d1_crm_tenant ON crm_connections(tenant_id);
+
+-- 12. Omnichannel Chat & Email Audits (AI & Manual)
+CREATE TABLE IF NOT EXISTS omnichannel_audits (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  channel TEXT NOT NULL, -- 'CHAT' | 'EMAIL'
+  audit_mode TEXT NOT NULL, -- 'AI' | 'MANUAL'
+  agent_name TEXT,
+  customer_ref TEXT,
+  subject TEXT,
+  content TEXT NOT NULL,
+  overall_score INTEGER,
+  parameter_scores TEXT DEFAULT '[]',
+  summary TEXT,
+  better_rewrite TEXT,
+  detected_problems TEXT DEFAULT '[]',
+  problem_triggered INTEGER DEFAULT 0,
+  auditor_name TEXT,
+  outcome TEXT DEFAULT 'COMPLETED',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_d1_omni_tenant ON omnichannel_audits(tenant_id, channel, created_at DESC);

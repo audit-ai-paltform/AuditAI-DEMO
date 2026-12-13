@@ -3,39 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AuditAI — Quality Assurance & Call Analytics Console</title>
+    <title>AuditAI — End-to-End AI Quality & Call Analytics</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
       * {
         box-sizing: border-box;
         margin: 0;
         padding: 0;
         scrollbar-width: thin;
-        scrollbar-color: #CBD5E1 #F8FAFC;
+        scrollbar-color: #243252 #070b14;
       }
       html, body, #root {
         min-height: 100vh;
-        background-color: #F8FAFC;
-        color: #0F172A;
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background-color: #070b14;
+        color: #f1f5f9;
+        font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+      }
+      ::selection {
+        background: rgba(99, 102, 241, 0.3);
+        color: #ffffff;
       }
       ::-webkit-scrollbar {
         width: 7px;
         height: 7px;
       }
       ::-webkit-scrollbar-track {
-        background: #F8FAFC;
+        background: #070b14;
       }
       ::-webkit-scrollbar-thumb {
-        background: #CBD5E1;
+        background: #243252;
         border-radius: 6px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #0284C7;
+        background: #6366f1;
       }
       .spin {
         animation: spin 1s linear infinite;
@@ -43,6 +47,38 @@
       @keyframes spin {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
+      }
+      @keyframes floatUp {
+        0% {
+          opacity: 0;
+          transform: translateY(0) scale(0.92);
+        }
+        15% {
+          opacity: 0.72;
+        }
+        85% {
+          opacity: 0.45;
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-115vh) scale(1.06);
+        }
+      }
+      .qalyzer-bubble {
+        position: absolute;
+        bottom: -120px;
+        border-radius: 9999px;
+        background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.28), rgba(34, 211, 238, 0.06));
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        will-change: transform, opacity;
+        animation: floatUp linear infinite;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .qalyzer-bubble {
+          opacity: 0.2;
+          animation: none;
+        }
       }
     </style>
   </head>
