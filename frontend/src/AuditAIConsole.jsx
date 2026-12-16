@@ -68,6 +68,7 @@ import {
 } from "./components/qalyzer/QalyzerPlatformPages";
 import { PlatformOwnerHub, SuggestUpdatePage } from "./components/qalyzer/QalyzerOwnerPages";
 import { AgentReportPage } from "./components/qalyzer/AgentReportPage";
+import { CrmIntegrationsSetupPage } from "./components/qalyzer/CrmIntegrationsSetupPage";
 
 /* ---------------------------------------------------------------- */
 /*  Design tokens — Qalyzer Dark Navy & Indigo/Cyan Suite           */
@@ -933,6 +934,7 @@ const STUDIO_NAV_ITEMS = [
   { id: "privacy_vault", label: "Privacy Vault", group: "AI Studio & Governance", Icon: Lock },
   { id: "scorecards", label: "Scorecards", group: "AI Studio & Governance", Icon: FileText },
   { id: "connectors", label: "Data Feeds & Connectors", group: "AI Studio & Governance", Icon: Server },
+  { id: "crm_setup", label: "CRM & API Key Setup", group: "AI Studio & Governance", Icon: Key },
   { id: "ai_setup", label: "AI Setup & Go-Live", group: "AI Studio & Governance", Icon: CheckCircle2 },
   { id: "suggest_update", label: "Suggest an Update", group: "AI Studio & Governance", Icon: Send },
 ];
@@ -6872,6 +6874,7 @@ export default function AuditAIConsole() {
     privacy_vault: { group: "AI Studio & Governance", title: "Privacy Vault", subtitle: "PII masking, audio muting, retention, zero-retention, and LMS triggers" },
     scorecards: { group: "AI Studio & Governance", title: "Scorecards", subtitle: "Versioned scorecard builder with weights and severity levels" },
     connectors: { group: "AI Studio & Governance", title: "Data Feeds & Connectors", subtitle: "Phase 1 India & Phase 2 Global connectors + webhooks/SFTP/S3" },
+    crm_setup: { group: "AI Studio & Governance", title: "CRM & API Key Setup", subtitle: "Connect SR Knowlarity, Salesforce, Zapier, Zoho & all CRMs via API keys for transcription, auditing & generation" },
     ai_setup: { group: "AI Studio & Governance", title: "AI Setup & Go-Live Gate", subtitle: "13-item setup checklist and ≥85% calibration Go-Live gate" },
     suggest_update: { group: "AI Studio & Governance", title: "Suggest an Update", subtitle: "Send a feature request, report change, or bug to the Master Admin inbox" },
     alerts: { group: "AI Studio & Governance", title: "Critical Alerts", subtitle: "Optional AI-detected quality signals and flag review" },
@@ -7177,6 +7180,7 @@ export default function AuditAIConsole() {
                 {tab === "privacy_vault" && <PrivacyVaultPage />}
                 {tab === "scorecards" && <ScorecardsPage />}
                 {tab === "connectors" && <DataFeedsConnectorsPage />}
+                {tab === "crm_setup" && <CrmIntegrationsSetupPage onSyncComplete={loadData} />}
                 {tab === "ai_setup" && <AiSetupPage />}
                 {tab === "suggest_update" && <SuggestUpdatePage currentUser={currentUser} currentScreen={tab} />}
                 {tab === "alerts" && criticalAlertsEnabled && <CriticalAlertsPage calls={calls} goTo={goTo} />}
