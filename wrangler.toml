@@ -7,9 +7,6 @@ compatibility_date = "2024-09-23"
 [placement]
 mode = "smart"
 
-[limits]
-cpu_ms = 30000
-
 [triggers]
 crons = ["*/15 * * * *", "0 2 * * *"]
 
