@@ -1,7 +1,17 @@
 # Root Cloudflare Workers Builds Configuration (serves built frontend/dist SPA + /api proxy)
+# Configured for 100,000+ calls/day high-throughput ingestion, D1 Smart Placement, and Cron batching
 name = "auditai-demo"
 main = "./cloudflare-worker.js"
 compatibility_date = "2024-09-23"
+
+[placement]
+mode = "smart"
+
+[limits]
+cpu_ms = 30000
+
+[triggers]
+crons = ["*/15 * * * *", "0 2 * * *"]
 
 [build]
 command = "cd frontend && npm install && npm run build"

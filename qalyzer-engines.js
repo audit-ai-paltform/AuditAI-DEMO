@@ -444,9 +444,14 @@ export function computeQalyzerInvoice({
   };
 }
 
-// ---- Ensure Qalyzer Tables Exist in D1 ----
+// ---- Ensure Qalyzer Tables & High-Volume Indexes Exist in D1 (Memoized per isolate) ----
+let _qalyzerTablesReady = false;
+let _qalyzerTablesPromise = null;
+
 export async function ensureQalyzerTables(db) {
-  if (!db) return;
+  if (!db || _qalyzerTablesReady) return;
+  if (_qalyzerTablesPromise) return _qalyzerTablesPromise;
+  _qalyzerTablesPromise = (async () => {
   const stmts = [
     `CREATE TABLE IF NOT EXISTS qalyzer_role_permissions (role_key TEXT PRIMARY KEY, role_label TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'own_client', permissions TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
     `CREATE TABLE IF NOT EXISTS qalyzer_staff_access (id TEXT PRIMARY KEY, user_email TEXT NOT NULL, user_name TEXT, role_key TEXT NOT NULL, client_scope TEXT NOT NULL DEFAULT 'ALL', team_name TEXT, two_factor_enabled INTEGER DEFAULT 0, ip_allow_list TEXT DEFAULT '', session_timeout_minutes INTEGER DEFAULT 120, failed_login_attempts INTEGER DEFAULT 0, locked_until TEXT, status TEXT NOT NULL DEFAULT 'ACTIVE', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
@@ -466,12 +471,26 @@ export async function ensureQalyzerTables(db) {
     `CREATE TABLE IF NOT EXISTS qalyzer_trust_items (id TEXT PRIMARY KEY, framework TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'In progress', auditor_report_issued INTEGER DEFAULT 0, notes TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
     `CREATE TABLE IF NOT EXISTS qalyzer_crm_leads (id TEXT PRIMARY KEY, company TEXT NOT NULL, industry TEXT, website TEXT, location TEXT, contact_name TEXT, designation TEXT, business_email TEXT, phone TEXT, linkedin TEXT, agents_count INTEGER DEFAULT 0, monthly_call_volume INTEGER DEFAULT 0, current_qa_process TEXT DEFAULT 'manual', current_dialer TEXT, main_pain_point TEXT, lead_source TEXT, stage TEXT NOT NULL DEFAULT 'Lead generation', win_probability INTEGER DEFAULT 3, qualification TEXT DEFAULT 'Unqualified', response_status TEXT DEFAULT 'Pending', outreach_count INTEGER DEFAULT 0, next_followup_at TEXT, next_followup_note TEXT, value_per_month REAL DEFAULT 0, assigned_owner TEXT, qa_hiring_signal INTEGER DEFAULT 0, renewal_date TEXT, lost_reason TEXT, contract_checklist TEXT DEFAULT '{}', pilot_checklist TEXT DEFAULT '{}', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
     `CREATE TABLE IF NOT EXISTS qalyzer_crm_automation_rules (id TEXT PRIMARY KEY, rule_key TEXT NOT NULL UNIQUE, label TEXT NOT NULL, trigger_event TEXT NOT NULL, action_description TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+    `CREATE INDEX IF NOT EXISTS idx_qalyzer_reaudits_tenant_created ON qalyzer_human_reaudits(tenant_id, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_qalyzer_ca_tenant_status ON qalyzer_corrective_actions(tenant_id, status, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_qalyzer_whisper_tenant_created ON qalyzer_whisper_logs(tenant_id, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_qalyzer_activity_created ON qalyzer_activity_logs(created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_qalyzer_coaching_tenant_agent ON qalyzer_coaching_plans(tenant_id, agent_name)`,
   ];
-  for (const sql of stmts) {
-    try {
-      await db.prepare(sql).run();
-    } catch {}
+  try {
+    await db.batch(stmts.map((sql) => db.prepare(sql)));
+  } catch {
+    for (const sql of stmts) {
+      try {
+        await db.prepare(sql).run();
+      } catch {}
+    }
   }
+  _qalyzerTablesReady = true;
+  })().finally(() => {
+    _qalyzerTablesPromise = null;
+  });
+  return _qalyzerTablesPromise;
 }
 
 export async function logActivity(db, { actor_email = "system", actor_role = "master_admin", action, target_client_id = "", ip_address = "", details = "" }) {
