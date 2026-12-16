@@ -84,30 +84,35 @@ export function AgentReportPage({ calls = [], agents = [] }) {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
             <thead>
               <tr style={{ borderBottom: `1px solid ${Q.border}` }}>
-                {["Agent", "Audits", "Fatal", "Non-Fatal", "Avg Score", "Last 4 Weeks", "AHT", "CSAT", "Main Weakness", "Flags"].map((h) => (
-                  <th key={h} style={{ textAlign: "left", padding: "10px 12px", color: Q.faint, fontSize: 11 }}>{h}</th>
+                {["Agent", "Audits", "Fatal", "Non-Fatal", "Avg Score", "Wk-3", "Wk-2", "Wk-1", "This week", "AHT", "CSAT", "Main Weakness", "Flags"].map((h) => (
+                  <th key={h} style={{ textAlign: "left", padding: "10px 10px", color: Q.faint, fontSize: 11 }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {rows.map((r) => {
+                const wks = r.last_4_weeks || [0, 0, 0, 0];
+                return (
                 <tr
                   key={r.id || r.code}
                   onClick={() => setSelectedAgent(r)}
                   style={{ borderBottom: `1px solid ${Q.borderSoft}`, cursor: "pointer", background: selectedAgent?.code === r.code ? Q.indigoSoft : "transparent" }}
                 >
-                  <td style={{ padding: "10px 12px", color: Q.white, fontWeight: 600 }}>{r.name} <span style={{ color: Q.faint, fontSize: 11 }}>({r.code})</span></td>
-                  <td style={{ padding: "10px 12px", color: Q.text, fontFamily: "'JetBrains Mono', monospace" }}>{r.audits}</td>
-                  <td style={{ padding: "10px 12px", color: r.fatal > 0 ? Q.red : Q.muted, fontFamily: "'JetBrains Mono', monospace" }}>{r.fatal}</td>
-                  <td style={{ padding: "10px 12px", color: Q.amber, fontFamily: "'JetBrains Mono', monospace" }}>{r.non_fatal}</td>
-                  <td style={{ padding: "10px 12px", color: r.avg_score >= 80 ? Q.green : r.avg_score >= 60 ? Q.amber : Q.red, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>{r.avg_score}%</td>
-                  <td style={{ padding: "10px 12px", color: Q.teal, fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5 }}>{(r.last_4_weeks || []).join(" → ")}%</td>
-                  <td style={{ padding: "10px 12px", color: Q.muted, fontFamily: "'JetBrains Mono', monospace" }}>{r.aht_sec || 240}s</td>
-                  <td style={{ padding: "10px 12px", color: Q.text, fontFamily: "'JetBrains Mono', monospace" }}>{r.csat}</td>
-                  <td style={{ padding: "10px 12px", color: Q.muted }}>{r.main_weakness}</td>
-                  <td style={{ padding: "10px 12px" }}>{r.high_aht_flag ? <QBadge label="High AHT" color={Q.red} bg={Q.redSoft} /> : <QBadge label={r.quartile || "MQ"} />}</td>
+                  <td style={{ padding: "10px 10px", color: Q.white, fontWeight: 600 }}>{r.name} <span style={{ color: Q.faint, fontSize: 11 }}>({r.code})</span></td>
+                  <td style={{ padding: "10px 10px", color: Q.text, fontFamily: "'JetBrains Mono', monospace" }}>{r.audits}</td>
+                  <td style={{ padding: "10px 10px", color: r.fatal > 0 ? Q.red : Q.muted, fontFamily: "'JetBrains Mono', monospace" }}>{r.fatal}</td>
+                  <td style={{ padding: "10px 10px", color: Q.amber, fontFamily: "'JetBrains Mono', monospace" }}>{r.non_fatal}</td>
+                  <td style={{ padding: "10px 10px", color: r.avg_score >= 80 ? Q.green : r.avg_score >= 60 ? Q.amber : Q.red, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>{r.avg_score}%</td>
+                  {[0, 1, 2, 3].map((wi) => (
+                    <td key={wi} style={{ padding: "10px 8px", color: wi === 3 ? Q.teal : Q.muted, fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5 }}>{wks[wi] != null ? `${wks[wi]}%` : "—"}</td>
+                  ))}
+                  <td style={{ padding: "10px 10px", color: Q.muted, fontFamily: "'JetBrains Mono', monospace" }}>{r.aht_sec || 240}s</td>
+                  <td style={{ padding: "10px 10px", color: Q.text, fontFamily: "'JetBrains Mono', monospace" }}>{r.csat}</td>
+                  <td style={{ padding: "10px 10px", color: Q.muted }}>{r.main_weakness}</td>
+                  <td style={{ padding: "10px 10px" }}>{r.high_aht_flag ? <QBadge label="High AHT" color={Q.red} bg={Q.redSoft} /> : <QBadge label={r.quartile || "MQ"} />}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

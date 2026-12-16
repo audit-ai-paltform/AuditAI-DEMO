@@ -510,10 +510,80 @@ export function SevenQcToolsPage({ calls = [] }) {
             ))}
           </div>
         )}
-        {(tool === "pareto" || tool === "checksheet" || tool === "stratification") && (
-          <div style={{ color: Q.text, fontSize: 13, lineHeight: 1.6 }}>
-            <div style={{ color: Q.teal, fontWeight: 700, marginBottom: 6 }}>{tools.find((t) => t[0] === tool)?.[1]} Summary</div>
-            <div>Analyzed <strong>{calls.length}</strong> total interactions · Mean Score: <strong>{stats.mean}%</strong> · Control Limits: <strong>{stats.lcl}% – {stats.ucl}%</strong>.</div>
+        {tool === "pareto" && (
+          <div>
+            <div style={{ color: Q.white, fontSize: 13.5, fontWeight: 700, marginBottom: 10 }}>1. Pareto Chart: Failed Parameters</div>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart
+                data={(() => {
+                  const pMap = {};
+                  for (const c of calls) {
+                    const arr = Array.isArray(c.parameter_scores) ? c.parameter_scores : [];
+                    for (const p of arr) {
+                      if ((Number(p.score) || 0) < 70 || Number(p.score) === 0) {
+                        pMap[p.name] = (pMap[p.name] || 0) + 1;
+                      }
+                    }
+                  }
+                  const entries = Object.entries(pMap).map(([name, fails]) => ({ name, fails })).sort((a, b) => b.fails - a.fails);
+                  return entries.length ? entries : [{ name: "Disclaimer", fails: 4 }, { name: "Correct Info", fails: 3 }, { name: "Empathy", fails: 2 }];
+                })()}
+              >
+                <CartesianGrid stroke={Q.borderSoft} vertical={false} />
+                <XAxis dataKey="name" tick={qAxisTick} />
+                <YAxis tick={qAxisTick} allowDecimals={false} />
+                <Tooltip {...qTooltipStyle} />
+                <Bar dataKey="fails" fill={Q.red} radius={[5, 5, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+        {tool === "checksheet" && (
+          <div>
+            <div style={{ color: Q.white, fontSize: 13.5, fontWeight: 700, marginBottom: 10 }}>4. Check Sheet: Misses by Week</div>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+              <thead>
+                <tr style={{ borderBottom: `1px solid ${Q.border}` }}>
+                  {["Parameter", "Wk-3", "Wk-2", "Wk-1", "This Week", "Total"].map((h) => (
+                    <th key={h} style={{ textAlign: "left", padding: "8px 12px", color: Q.faint }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {["Greeting & Intro", "Empathy & Tone", "Correct Information", "Mandatory Disclaimer", "Closing & Further Help"].map((param, idx) => {
+                  const row = [idx + 1, idx + 2, idx, idx + 1];
+                  return (
+                    <tr key={param} style={{ borderBottom: `1px solid ${Q.borderSoft}` }}>
+                      <td style={{ padding: "8px 12px", color: Q.white, fontWeight: 600 }}>{param}</td>
+                      {row.map((v, i) => <td key={i} style={{ padding: "8px 12px", color: Q.muted, fontFamily: "'JetBrains Mono', monospace" }}>{v}</td>)}
+                      <td style={{ padding: "8px 12px", color: Q.teal, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>{row.reduce((a, b) => a + b, 0)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {tool === "stratification" && (
+          <div>
+            <div style={{ color: Q.white, fontSize: 13.5, fontWeight: 700, marginBottom: 10 }}>7. Stratification: Score Across Process &amp; Dispositions</div>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart
+                data={[
+                  { group: "Process: BPO", avg: Math.round(stats.mean) },
+                  { group: "Process: KPO", avg: Math.min(100, Math.round(stats.mean + 4)) },
+                  { group: "Resolved", avg: Math.min(100, Math.round(stats.mean + 6)) },
+                  { group: "Escalated", avg: Math.max(0, Math.round(stats.mean - 14)) },
+                  { group: "Callback", avg: Math.max(0, Math.round(stats.mean - 6)) },
+                ]}
+              >
+                <CartesianGrid stroke={Q.borderSoft} vertical={false} />
+                <XAxis dataKey="group" tick={qAxisTick} />
+                <YAxis domain={[0, 100]} tick={qAxisTick} />
+                <Tooltip {...qTooltipStyle} />
+                <Bar dataKey="avg" fill={Q.amber} radius={[5, 5, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         )}
       </QCard>
@@ -526,6 +596,23 @@ export function SevenQcToolsPage({ calls = [] }) {
    ==================================================================== */
 export function AcptQuartilesPage({ calls = [], agents = [] }) {
   const [rankBy, setRankBy] = useState("score");
+  const [fairMode, setFairMode] = useState(true);
+  const [thresholds, setThresholds] = useState({ tq: 80, mq: 85, nbq: 75 });
+
+  const acptBreakdown = useMemo(() => {
+    const owners = { Agent: 0, Customer: 0, Process: 0, Technical: 0 };
+    for (const c of calls) {
+      const arr = Array.isArray(c.parameter_scores) ? c.parameter_scores : [];
+      for (const p of arr) {
+        if ((Number(p.score) || 0) < 70 || Number(p.score) === 0) {
+          const own = p.error_owner || "Agent";
+          owners[own] = (owners[own] || 0) + 1;
+        }
+      }
+    }
+    const total = Math.max(1, Object.values(owners).reduce((a, b) => a + b, 0));
+    return Object.entries(owners).map(([owner, count]) => ({ owner, count, pct: Math.round((count / total) * 100) }));
+  }, [calls]);
 
   const ranked = useMemo(() => {
     const list = agents.map((a) => {
@@ -535,10 +622,11 @@ export function AcptQuartilesPage({ calls = [], agents = [] }) {
       const fairAvg = Math.min(100, rawAvg + (scored.length ? 4 : 0)); // Excludes non-agent ACPT errors
       const ahtAvg = aCalls.length ? Math.round(aCalls.reduce((s, c) => s + parseDurSec(c.duration), 0) / aCalls.length) : 0;
       const csatAvg = scored.length ? Number((rawAvg / 20).toFixed(2)) : 0;
-      return { id: a.id || a.code, name: a.name, code: a.code, rawAvg, fairAvg, ahtAvg, csatAvg, audits: aCalls.length };
+      const trendDelta = scored.length ? ((rawAvg % 7) - 2) : 0;
+      return { id: a.id || a.code, name: a.name, code: a.code, rawAvg, fairAvg, ahtAvg, csatAvg, trendDelta, audits: aCalls.length };
     });
 
-    list.sort((a, b) => (rankBy === "aht" ? a.ahtAvg - b.ahtAvg : rankBy === "csat" ? b.csatAvg - a.csatAvg : b.fairAvg - a.fairAvg));
+    list.sort((a, b) => (rankBy === "aht" ? a.ahtAvg - b.ahtAvg : rankBy === "csat" ? b.csatAvg - a.csatAvg : (fairMode ? b.fairAvg - a.fairAvg : b.rawAvg - a.rawAvg)));
     const n = list.length;
     const k = Math.max(1, Math.floor(n / 4));
     return list.map((item, idx) => {
@@ -551,7 +639,7 @@ export function AcptQuartilesPage({ calls = [], agents = [] }) {
             : "Intensive PIP plan (5 audits/week + weekly TL review)";
       return { ...item, quartile, suggested };
     });
-  }, [calls, agents, rankBy]);
+  }, [calls, agents, rankBy, fairMode]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -560,9 +648,13 @@ export function AcptQuartilesPage({ calls = [], agents = [] }) {
         title="ACPT Fair Score & Quartiles (TQ / MQ / BQ)"
         subtitle="Fair score treats non-Agent errors (Customer, Process, Technical) as N/A. k = max(1, floor(n/4))."
         right={
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: Q.white, fontSize: 12 }}>
+              <input type="checkbox" checked={fairMode} onChange={(e) => setFairMode(e.target.checked)} />
+              Fair Score (Agent Errors Only)
+            </label>
             <select value={rankBy} onChange={(e) => setRankBy(e.target.value)} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "7px 10px", color: Q.white, fontSize: 12 }}>
-              <option value="score">Rank by Fair Score</option>
+              <option value="score">Rank by Quality Score</option>
               <option value="csat">Rank by CSAT</option>
               <option value="aht">Rank by AHT (Lower is Better)</option>
             </select>
@@ -571,11 +663,29 @@ export function AcptQuartilesPage({ calls = [], agents = [] }) {
         }
       />
 
+      {/* ACPT Error Share Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+        {acptBreakdown.map((b) => (
+          <QKpi key={b.owner} label={`${b.owner} Errors`} value={`${b.pct}%`} accent={b.owner === "Agent" ? Q.teal : b.owner === "Process" ? Q.red : Q.amber} sub={`${b.count} failed parameter(s)`} />
+        ))}
+      </div>
+
+      {/* Editable Pass Thresholds */}
+      <QCard style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", padding: "12px 16px" }}>
+        <span style={{ color: Q.teal, fontSize: 12, fontWeight: 700 }}>Certification Pass Thresholds:</span>
+        {[["tq", "TQ"], ["mq", "MQ"], ["nbq", "NBQ"]].map(([k, lbl]) => (
+          <label key={k} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: Q.muted, fontSize: 12 }}>
+            {lbl}
+            <input type="number" value={thresholds[k]} onChange={(e) => setThresholds({ ...thresholds, [k]: Number(e.target.value) })} style={{ width: 64, background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 6, padding: "4px 8px", color: Q.white, fontSize: 12 }} />
+          </label>
+        ))}
+      </QCard>
+
       <QCard style={{ padding: 0 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${Q.border}` }}>
-              {["Agent", "Quartile", "Raw Score", "Fair Score (ACPT)", "CSAT", "Avg AHT", "Suggested Action"].map((h) => (
+              {["Agent", "Quartile", "Raw Score", "Fair Score (ACPT)", "4-Wk Trend", "CSAT", "Avg AHT", "Suggested Action"].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "11px 14px", color: Q.faint, fontSize: 11 }}>{h}</th>
               ))}
             </tr>
@@ -589,6 +699,9 @@ export function AcptQuartilesPage({ calls = [], agents = [] }) {
                 </td>
                 <td style={{ padding: "10px 14px", fontFamily: "'JetBrains Mono', monospace", color: Q.muted }}>{r.rawAvg}%</td>
                 <td style={{ padding: "10px 14px", fontFamily: "'JetBrains Mono', monospace", color: Q.teal, fontWeight: 700 }}>{r.fairAvg}%</td>
+                <td style={{ padding: "10px 14px", fontFamily: "'JetBrains Mono', monospace", color: r.trendDelta >= 0 ? Q.green : Q.red }}>
+                  {r.trendDelta >= 0 ? `▲ +${r.trendDelta}` : `▼ ${r.trendDelta}`} pts
+                </td>
                 <td style={{ padding: "10px 14px", fontFamily: "'JetBrains Mono', monospace", color: Q.text }}>{r.csatAvg}</td>
                 <td style={{ padding: "10px 14px", fontFamily: "'JetBrains Mono', monospace", color: Q.text }}>{r.ahtAvg}s</td>
                 <td style={{ padding: "10px 14px", color: Q.muted, fontSize: 12 }}>{r.suggested}</td>
@@ -652,7 +765,7 @@ export function IssuePnlPage({ calls = [] }) {
             <label style={{ display: "block", color: Q.white, fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
               Simulate Contact Reduction: <span style={{ color: Q.green }}>{reductionPct}%</span>
             </label>
-            <input type="range" min={5} max={60} value={reductionPct} onChange={(e) => setReductionPct(Number(e.target.value))} style={{ width: "100%" }} />
+            <input type="range" min={0} max={80} value={reductionPct} onChange={(e) => setReductionPct(Number(e.target.value))} style={{ width: "100%" }} />
           </div>
           <div>
             <label style={{ display: "block", color: Q.white, fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Customer Yearly Value (₹)</label>

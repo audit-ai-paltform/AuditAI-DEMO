@@ -319,21 +319,56 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
                   <div style={{ color: Q.white, fontWeight: 600, fontSize: 13 }}>{s.title}</div>
                   <div style={{ color: Q.muted, fontSize: 12 }}>{s.description} · By {s.submitted_by}</div>
                 </div>
-                <QBadge label={s.status} />
+                <select
+                  value={s.status || "New"}
+                  onChange={async (e) => {
+                    await qalyzerApi.saveSuggestion({ ...s, status: e.target.value });
+                    await loadAll();
+                  }}
+                  style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 6, padding: "5px 9px", color: Q.teal, fontSize: 12, fontWeight: 600 }}
+                >
+                  <option value="New">New</option>
+                  <option value="Planned">Planned</option>
+                  <option value="Done">Done</option>
+                  <option value="Declined">Declined</option>
+                </select>
               </div>
             ))}
           </QCard>
         </div>
       )}
 
-      {/* 6. Trust Centre */}
+      {/* 6. Trust Centre (8 items) */}
       {subTab === "trust" && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 14 }}>
-          {trustItems.map((t) => (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
+          {(trustItems.length >= 8 ? trustItems : [
+            ...trustItems,
+            ...[
+              { id: "enc", framework: "Encryption in transit and at rest", status: "In progress", auditor_report_issued: 0, notes: "TLS 1.3 + AES-256" },
+              { id: "pentest", framework: "Independent penetration test", status: "Not started", auditor_report_issued: 0, notes: "Scheduled pre-launch" },
+              { id: "residency", framework: "Data residency: India, UAE, EU", status: "In progress", auditor_report_issued: 0, notes: "Tenant region lock" },
+              { id: "zeroret", framework: "Zero-retention mode", status: "In progress", auditor_report_issued: 0, notes: "In-memory processing" },
+            ].filter((x) => !trustItems.some((t) => t.framework === x.framework)),
+          ]).map((t) => (
             <QCard key={t.id}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div style={{ color: Q.white, fontWeight: 700, fontSize: 14 }}>{t.framework}</div>
-                <QBadge label={t.status} color={t.status === "Certified" ? Q.green : Q.amber} bg={t.status === "Certified" ? Q.greenSoft : Q.amberSoft} />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <div style={{ color: Q.white, fontWeight: 700, fontSize: 13.5 }}>{t.framework}</div>
+                <select
+                  value={t.status}
+                  onChange={async (e) => {
+                    try {
+                      await qalyzerApi.saveTrustItem({ ...t, status: e.target.value });
+                      await loadAll();
+                    } catch (err) {
+                      setMsg(err.message || "Cannot mark Certified until auditor report is issued.");
+                    }
+                  }}
+                  style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 6, padding: "4px 8px", color: t.status === "Certified" ? Q.green : Q.amber, fontSize: 11.5, fontWeight: 600 }}
+                >
+                  <option value="Not started">Not started</option>
+                  <option value="In progress">In progress</option>
+                  <option value="Certified">Certified</option>
+                </select>
               </div>
               <div style={{ color: Q.muted, fontSize: 12, marginTop: 8 }}>{t.notes}</div>
               <div style={{ color: Q.faint, fontSize: 11, marginTop: 6 }}>Auditor Report Issued: {t.auditor_report_issued ? "Yes" : "Pending"}</div>
@@ -517,6 +552,61 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+
+export function SuggestUpdatePage({ currentUser, currentScreen = "dashboard" }) {
+  const [form, setForm] = useState({ name: currentUser?.full_name || "", email: currentUser?.email || "", category: "New feature", priority: "Medium", description: "" });
+  const [sentMsg, setSentMsg] = useState("");
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!form.description.trim()) return;
+    await qalyzerApi.saveSuggestion({
+      submitted_by: form.name || form.email || "Anonymous",
+      title: `[${form.priority}] ${form.category}`,
+      category: form.category,
+      description: `${form.description.trim()} (Screen: ${currentScreen})`,
+      status: "New",
+    });
+    setForm({ ...form, description: "" });
+    setSentMsg("Thank you! Your suggestion was sent straight to the Master Admin's Suggestions Inbox.");
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <QSectionHeader
+        eyebrow="FEEDBACK & ROADMAP"
+        title="Suggest an Update"
+        subtitle="Send a feature request, report change, or bug directly to the Master Admin Suggestions Inbox."
+      />
+      <QCard>
+        <form onSubmit={submit} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your Name (optional)" style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 12.5 }} />
+          <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Your Email (optional)" style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 12.5 }} />
+          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 12.5 }}>
+            <option>New feature</option>
+            <option>Change to a report</option>
+            <option>Scorecard or language</option>
+            <option>Bug</option>
+            <option>Something else</option>
+          </select>
+          <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 12.5 }}>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+          <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Describe your suggestion..." rows={4} style={{ gridColumn: "1 / -1", background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: 10, color: Q.white, fontSize: 12.5 }} />
+          <div>
+            <button type="submit" style={{ background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "9px 18px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
+              Send Suggestion
+            </button>
+          </div>
+        </form>
+        {sentMsg && <div style={{ color: Q.green, fontSize: 12.5, fontWeight: 600, marginTop: 10 }}>✓ {sentMsg}</div>}
+      </QCard>
     </div>
   );
 }

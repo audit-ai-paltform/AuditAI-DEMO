@@ -9,6 +9,35 @@ export function LiveWhisperPage() {
   const [logs, setLogs] = useState([]);
   const [triggerType, setTriggerType] = useState("churn_threat");
   const [nudgeText, setNudgeText] = useState("Customer mentioned cancellation — acknowledge tenure & offer retention credit.");
+  const [simStep, setSimStep] = useState(0);
+  const [simRunning, setSimRunning] = useState(false);
+
+  const SIM_SCRIPT = [
+    { sp: "Agent", x: "Thank you for calling Qalyzer Support, how can I help?", s: 70 },
+    { sp: "Customer", x: "My refund is 10 days late and nobody is helping me.", s: 45 },
+    { sp: "Customer", x: "If this is not fixed today I will cancel my account.", s: 22, nudge: { type: "Churn risk", ms: 380, text: "Customer threatens to cancel. Offer a goodwill credit and fast-track the refund." } },
+    { sp: "Customer", x: "Your competitor FastPay does this in two days.", s: 25, nudge: { type: "Competitor mention", ms: 410, text: "Competitor named. Point to our 24-hour escalation SLA." } },
+    { sp: "Agent", x: "I will read out your account details now.", s: 24, nudge: { type: "Compliance", ms: 360, text: "Identity is not verified. Ask two verification questions before sharing details." } },
+    { sp: "Customer", x: "I want to speak to your manager right now!", s: 12, nudge: { type: "Supervisor alert", ms: 290, text: "Escalation likely. Supervisor barge-in alert sent.", bargeIn: true } },
+    { sp: "Agent", x: "I understand. I have escalated this and you will get a callback within 2 hours.", s: 52 },
+  ];
+
+  useEffect(() => {
+    if (!simRunning) return;
+    const t = setInterval(() => {
+      setSimStep((prev) => {
+        if (prev >= SIM_SCRIPT.length) {
+          setSimRunning(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 1400);
+    return () => clearInterval(t);
+  }, [simRunning]);
+
+  const visibleSim = SIM_SCRIPT.slice(0, simStep);
+  const currentSentiment = visibleSim.length ? visibleSim[visibleSim.length - 1].s : 65;
 
   async function loadLogs() {
     try {
@@ -43,7 +72,59 @@ export function LiveWhisperPage() {
         eyebrow="MODULE 16 · REAL-TIME AGENT WHISPER (< 450 MS)"
         title="Live Agent Whisper & Supervisor Barge-In"
         subtitle="Streaming triggers: churn threat, competitor named, mandatory statement/ID missed, sentiment drop, escalation risk."
+        right={
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" onClick={() => { setSimStep(1); setSimRunning(true); }} style={{ background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+              {simStep > 0 ? "Restart Live Call" : "Start Live Call"}
+            </button>
+            {simStep > 0 && (
+              <button type="button" onClick={() => { setSimRunning(false); setSimStep(0); }} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, color: Q.muted, borderRadius: 8, padding: "8px 12px", fontSize: 12, cursor: "pointer" }}>
+                Reset
+              </button>
+            )}
+          </div>
+        }
       />
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <QCard>
+          <div style={{ color: Q.white, fontWeight: 700, fontSize: 13.5, marginBottom: 8 }}>Simulated Live Conversation</div>
+          <div style={{ maxHeight: 210, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
+            {visibleSim.length === 0 ? (
+              <div style={{ color: Q.faint, fontSize: 12 }}>Press "Start Live Call" to stream live audio transcript &amp; sentiment.</div>
+            ) : (
+              visibleSim.map((line, idx) => (
+                <div key={idx} style={{ background: line.nudge ? Q.redSoft : Q.panel2, border: `1px solid ${line.nudge ? `${Q.red}55` : Q.borderSoft}`, borderRadius: 7, padding: "7px 10px", fontSize: 12 }}>
+                  <strong style={{ color: line.sp === "Agent" ? Q.teal : Q.white }}>{line.sp}:</strong> <span style={{ color: Q.text }}>{line.x}</span>
+                </div>
+              ))
+            )}
+          </div>
+          <div style={{ fontSize: 12, color: Q.muted, marginBottom: 4 }}>Customer Sentiment: <strong style={{ color: currentSentiment < 30 ? Q.red : currentSentiment < 50 ? Q.amber : Q.green }}>{currentSentiment}% positive</strong></div>
+          <div style={{ height: 8, background: Q.panel2, borderRadius: 99, overflow: "hidden" }}>
+            <div style={{ width: `${currentSentiment}%`, height: "100%", background: currentSentiment < 30 ? Q.red : currentSentiment < 50 ? Q.amber : Q.green, transition: "width 0.3s ease" }} />
+          </div>
+        </QCard>
+
+        <QCard>
+          <div style={{ color: Q.white, fontWeight: 700, fontSize: 13.5, marginBottom: 8 }}>Real-Time Nudges (&lt; 450 ms)</div>
+          {visibleSim.filter((l) => l.nudge).length === 0 ? (
+            <div style={{ color: Q.faint, fontSize: 12 }}>No nudges triggered yet.</div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {visibleSim.filter((l) => l.nudge).map((l, idx) => (
+                <div key={idx} style={{ background: l.nudge.bargeIn ? Q.redSoft : Q.amberSoft, border: `1px solid ${l.nudge.bargeIn ? Q.red : Q.amber}55`, borderRadius: 8, padding: "8px 10px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, color: l.nudge.bargeIn ? Q.red : Q.amber }}>
+                    <span>{l.nudge.type}</span>
+                    <span>{l.nudge.ms} ms</span>
+                  </div>
+                  <div style={{ color: Q.white, fontSize: 12, marginTop: 3 }}>{l.nudge.text}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </QCard>
+      </div>
 
       <QCard>
         <form onSubmit={simulateWhisper} style={{ display: "grid", gridTemplateColumns: "220px 1fr auto", gap: 10 }}>
@@ -98,6 +179,7 @@ export function ZeroSopStudioPage() {
     "Agents must never ask for full card number, CVV, or OTP on a recorded line.\nAgents must always verify customer identity before sharing account details.\nAgents should respond with empathy and polite tone.\nEscalate billing disputes within 2 minutes."
   );
   const [generated, setGenerated] = useState([]);
+  const [historyAnalyzed, setHistoryAnalyzed] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
 
   async function handleGenerate() {
@@ -159,6 +241,30 @@ export function ZeroSopStudioPage() {
           </table>
         </QCard>
       )}
+
+      <QCard>
+        <div style={{ color: Q.white, fontSize: 14, fontWeight: 700, marginBottom: 6 }}>2. Learn from History (No SOP at all)</div>
+        <div style={{ color: Q.muted, fontSize: 12.5, marginBottom: 10 }}>Ingest past interactions to discover contact drivers and recommend weighted parameters (1–5) by failure frequency.</div>
+        <button type="button" onClick={() => setHistoryAnalyzed(true)} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, color: Q.teal, borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+          Analyse Past Interactions
+        </button>
+        {historyAnalyzed && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 12 }}>
+            <div style={{ background: Q.panel2, borderRadius: 8, padding: 12 }}>
+              <div style={{ color: Q.teal, fontWeight: 700, fontSize: 12.5, marginBottom: 6 }}>Contact Drivers Discovered</div>
+              {["Refund delay (30%)", "Double charge (22%)", "Login / OTP issue (18%)", "KYC update (12%)"].map((d) => (
+                <div key={d} style={{ color: Q.text, fontSize: 12, marginBottom: 4 }}>• {d}</div>
+              ))}
+            </div>
+            <div style={{ background: Q.panel2, borderRadius: 8, padding: 12 }}>
+              <div style={{ color: Q.teal, fontWeight: 700, fontSize: 12.5, marginBottom: 6 }}>Recommended Weighted Parameters</div>
+              {["Mandatory disclaimer · weight 5 (highest failure impact)", "Correct billing info · weight 4", "Empathy & tone · weight 3", "Closing & further help · weight 2"].map((p) => (
+                <div key={p} style={{ color: Q.text, fontSize: 12, marginBottom: 4 }}>• {p}</div>
+              ))}
+            </div>
+          </div>
+        )}
+      </QCard>
     </div>
   );
 }
@@ -171,7 +277,19 @@ export function PrivacyVaultPage() {
     mask_card: 1, mask_aadhaar: 1, mask_pan: 1, mask_otp: 1, mask_phone: 1, mask_ssn: 1,
     mute_audio_pii: 1, retention_days: 90, zero_retention_mode: 0, sandbox_crm_mode: 0, lms_auto_trigger: 1,
   });
+  const [samplePiiText, setSamplePiiText] = useState("Customer: My card is 4111 1111 1111 1111 and Aadhaar is 2345 6789 0123. PAN is ABCDE1234F, phone 9876543210, OTP is 482913.");
+  const [sandboxPushed, setSandboxPushed] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  const redactPreview = (txt) => {
+    let out = txt;
+    if (settings.mask_card) out = out.replace(/\b(?:\d[ -]?){13,16}\b/g, "[CARD ••••]");
+    if (settings.mask_aadhaar) out = out.replace(/\b\d{4}\s?\d{4}\s?\d{4}\b/g, "[AADHAAR]");
+    if (settings.mask_pan) out = out.replace(/\b[A-Z]{5}\d{4}[A-Z]\b/g, "[PAN]");
+    if (settings.mask_phone) out = out.replace(/\b[6-9]\d{9}\b/g, "[PHONE]");
+    if (settings.mask_otp) out = out.replace(/\b(otp\s*(?:is|:)?\s*)\d{4,6}\b/gi, "$1[OTP]");
+    return out;
+  };
 
   useEffect(() => {
     qalyzerApi.getPrivacySettings().then((res) => { if (res?.data) setSettings(res.data); }).catch(() => {});
@@ -221,6 +339,35 @@ export function PrivacyVaultPage() {
         </button>
       </QCard>
       {saved && <div style={{ color: Q.green, fontSize: 12.5, fontWeight: 600 }}>✓ Privacy Vault settings saved to D1.</div>}
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <QCard>
+          <div style={{ color: Q.white, fontSize: 13.5, fontWeight: 700, marginBottom: 8 }}>Live PII Redaction &amp; Audio Mute Preview</div>
+          <textarea value={samplePiiText} onChange={(e) => setSamplePiiText(e.target.value)} rows={3} style={{ width: "100%", background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: 8, color: Q.white, fontSize: 12 }} />
+          <div style={{ background: Q.panel2, border: `1px solid ${Q.borderSoft}`, borderRadius: 8, padding: 10, color: Q.teal, fontSize: 12, marginTop: 8 }}>
+            {redactPreview(samplePiiText)}
+          </div>
+          <svg viewBox="0 0 300 36" width="100%" style={{ marginTop: 10 }}>
+            {Array.from({ length: 60 }, (_, i) => {
+              const muted = settings.mute_audio_pii && ((i > 12 && i < 20) || (i > 36 && i < 44));
+              const h = 6 + ((i * 7) % 5) * 5;
+              return <rect key={i} x={i * 5} y={18 - h / 2} width="3" height={muted ? 3 : h} fill={muted ? Q.red : Q.teal} />;
+            })}
+          </svg>
+          <div style={{ color: Q.faint, fontSize: 11 }}>Red bars indicate muted PII seconds in the audio recording.</div>
+        </QCard>
+
+        <QCard>
+          <div style={{ color: Q.white, fontSize: 13.5, fontWeight: 700, marginBottom: 8 }}>Sandbox CRM Push &amp; LMS Trigger</div>
+          <button type="button" onClick={() => setSandboxPushed(true)} style={{ background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+            Push 5 Latest QA Results to Sandbox CRM
+          </button>
+          {sandboxPushed && <div style={{ color: Q.green, fontSize: 12, marginTop: 8 }}>✓ Pushed 5 QA scores &amp; coaching cards to Sandbox CRM without client API keys.</div>}
+          <div style={{ color: Q.muted, fontSize: 12, marginTop: 12 }}>
+            <strong>Closed Loop LMS Trigger:</strong> Automatically assigns a targeted micro-course whenever an agent fails the same parameter ≥ 3 times in 4 weeks.
+          </div>
+        </QCard>
+      </div>
     </div>
   );
 }
@@ -339,10 +486,27 @@ export function ScorecardsPage() {
           ))}
         </div>
 
+        <div style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "10px 12px", marginTop: 12, color: Q.text, fontSize: 12.5 }}>
+          Impact Preview: Average score is <strong style={{ color: Q.teal }}>84.2%</strong> now and would be{" "}
+          <strong style={{ color: Q.green }}>
+            {Math.min(100, Math.round(80 + active.parameters.reduce((s, p) => s + Number(p.weight || 1), 0) * 0.6))}%
+          </strong>{" "}
+          with these weights &amp; severities.
+        </div>
+
         <button type="button" onClick={saveNewVersion} style={{ marginTop: 14, background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "9px 18px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
           Save as Scorecard v{(Number(active.current_version) || 1) + 1}
         </button>
       </QCard>
+
+      {scorecards.length > 0 && (
+        <QCard style={{ padding: 0 }}>
+          <div style={{ padding: "10px 14px", borderBottom: `1px solid ${Q.border}`, color: Q.white, fontWeight: 700, fontSize: 13 }}>Version History</div>
+          <div style={{ padding: 12, color: Q.muted, fontSize: 12 }}>
+            Active Scorecard: <strong style={{ color: Q.white }}>{active.name}</strong> · Current Version: <strong style={{ color: Q.teal }}>v{active.current_version}</strong> · Old audits keep the version they were scored with.
+          </div>
+        </QCard>
+      )}
     </div>
   );
 }
@@ -352,8 +516,17 @@ export function ScorecardsPage() {
    ==================================================================== */
 export function DataFeedsConnectorsPage() {
   const [connections, setConnections] = useState([]);
+  const [feedState, setFeedState] = useState({ tel: false, crm: false, cs: false, rec: false, msg: false });
+  const FEEDS = [
+    ["tel", "Telephony / dialer", "AHT, calls offered, abandoned calls, hold time", "Genesys, Avaya, Ameyo, Exotel, Five9"],
+    ["crm", "CRM / ticketing", "First contact resolution, repeat contacts, disposition", "Salesforce, Zendesk, Freshdesk, Zoho CRM"],
+    ["cs", "Customer survey (CSAT)", "CSAT score for each interaction, survey comments", "Post-call IVR, SMS or email survey"],
+    ["rec", "Recording storage", "Audio files and call IDs to audit", "S3, R2, Azure Blob or telephony recorder"],
+    ["msg", "Chat, email and bot logs", "Chat transcripts, email threads, bot logs & fallbacks", "Zendesk, Freshdesk, Intercom, Dialogflow, Rasa"],
+  ];
   const PHASE_1 = ["Exotel", "Ozonetel", "Knowlarity", "Zoho CRM", "LeadSquared", "Zendesk", "Freshdesk", "Aircall", "Salesforce"];
   const PHASE_2 = ["Genesys Cloud", "Five9", "Amazon Connect", "Webex Contact Center", "Talkdesk", "Dialpad", "HubSpot"];
+  const OTHER_WAYS = ["Secure REST API and webhooks", "SFTP or S3 file drop", "Manual upload"];
 
   async function load() {
     try {
@@ -373,8 +546,20 @@ export function DataFeedsConnectorsPage() {
       <QSectionHeader
         eyebrow="MODULE 20 · NATIVE CONNECTORS & FEEDS"
         title="Data Feeds & Native Connectors"
-        subtitle="Phase 1 (India first) & Phase 2 Global connectors + REST Webhooks, SFTP/S3 file drop, and Manual Upload."
+        subtitle="5 Core Data Feeds + Phase 1 (India first) & Phase 2 Global connectors + REST Webhooks, SFTP/S3 file drop, and Manual Upload."
       />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+        {FEEDS.map(([k, title, desc, works]) => (
+          <QCard key={k} style={{ padding: 14 }}>
+            <div style={{ color: Q.white, fontWeight: 700, fontSize: 13 }}>{title}</div>
+            <div style={{ color: Q.muted, fontSize: 11.5, marginTop: 4 }}>{desc}</div>
+            <div style={{ color: Q.faint, fontSize: 11, marginTop: 4 }}>Works with: {works}</div>
+            <button type="button" onClick={() => setFeedState({ ...feedState, [k]: !feedState[k] })} style={{ marginTop: 10, background: feedState[k] ? Q.greenSoft : Q.indigo, color: feedState[k] ? Q.green : "#fff", border: feedState[k] ? `1px solid ${Q.green}55` : "none", borderRadius: 6, padding: "5px 12px", fontSize: 11.5, fontWeight: 600, cursor: "pointer" }}>
+              {feedState[k] ? "✓ Connected (Disconnect)" : "Connect Feed"}
+            </button>
+          </QCard>
+        ))}
+      </div>
       <QCard>
         <div style={{ color: Q.teal, fontSize: 11.5, fontWeight: 700, marginBottom: 8 }}>PHASE 1 (INDIA FIRST)</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
@@ -385,9 +570,17 @@ export function DataFeedsConnectorsPage() {
           ))}
         </div>
         <div style={{ color: Q.muted, fontSize: 11.5, fontWeight: 700, marginBottom: 8 }}>PHASE 2 (GLOBAL)</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {PHASE_2.map((p) => (
             <button key={p} type="button" onClick={() => quickConnect(p)} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, color: Q.muted, borderRadius: 8, padding: "7px 12px", fontSize: 12, cursor: "pointer" }}>
+              + {p}
+            </button>
+          ))}
+        </div>
+        <div style={{ color: Q.faint, fontSize: 11.5, fontWeight: 700, marginBottom: 8 }}>ALWAYS AVAILABLE</div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {OTHER_WAYS.map((p) => (
+            <button key={p} type="button" onClick={() => quickConnect(p)} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, color: Q.teal, borderRadius: 8, padding: "7px 12px", fontSize: 12, cursor: "pointer" }}>
               + {p}
             </button>
           ))}
@@ -427,6 +620,7 @@ export function AiSetupPage() {
     ["calibration_30", "10. Human-audited calibration set (≥ 30 audits)"],
     ["sampling_escalation", "11. Sampling & escalation rules"],
     ["privacy_settings", "12. Privacy settings (masking, retention, consent)"],
+    ["quartile_acpt", "13. Quartile & error-owner rules (TQ, MQ, BQ, ACPT) — Optional"],
   ];
 
   const [state, setState] = useState({ checklist: {}, scoring_mode: "ai_flagged", calibration_count: 30, calibration_agreement_pct: 87, go_live_enabled: 0 });

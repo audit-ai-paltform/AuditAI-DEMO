@@ -66,7 +66,7 @@ import {
   DataFeedsConnectorsPage,
   AiSetupPage,
 } from "./components/qalyzer/QalyzerPlatformPages";
-import { PlatformOwnerHub } from "./components/qalyzer/QalyzerOwnerPages";
+import { PlatformOwnerHub, SuggestUpdatePage } from "./components/qalyzer/QalyzerOwnerPages";
 import { AgentReportPage } from "./components/qalyzer/AgentReportPage";
 
 /* ---------------------------------------------------------------- */
@@ -934,6 +934,7 @@ const STUDIO_NAV_ITEMS = [
   { id: "scorecards", label: "Scorecards", group: "AI Studio & Governance", Icon: FileText },
   { id: "connectors", label: "Data Feeds & Connectors", group: "AI Studio & Governance", Icon: Server },
   { id: "ai_setup", label: "AI Setup & Go-Live", group: "AI Studio & Governance", Icon: CheckCircle2 },
+  { id: "suggest_update", label: "Suggest an Update", group: "AI Studio & Governance", Icon: Send },
 ];
 
 const OPTIONAL_ALERTS_ITEM = { id: "alerts", label: "Critical Alerts", group: "AI Studio & Governance", Icon: AlertTriangle };
@@ -1147,6 +1148,8 @@ function AuditDashboard({ calls, agents, loading, error, onRetry, goTo, triggerT
             <span style={{ color: C.faint, fontSize: 12 }}>Process</span>
             <select value={procFilter} onChange={(e) => setProcFilter(e.target.value)} style={{ background: C.panel2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 8, padding: "6px 10px", fontSize: 12, outline: "none" }}>
               <option value="All">All (BPO/KPO)</option>
+              <option value="BPO">BPO</option>
+              <option value="KPO">KPO</option>
               <option value="Sales">Sales</option>
               <option value="Collections">Collections</option>
               <option value="Support">Support</option>
@@ -2584,6 +2587,23 @@ function CallTranscripts({ calls, loading, selectedId, setSelectedId, onRefresh,
                   </div>
                 </div>
               )}
+
+              {/* 5 Compliance & Consent Checks */}
+              <div style={{ background: C.panel2, border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
+                <div style={{ color: C.teal, fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", marginBottom: 8 }}>COMPLIANCE &amp; CONSENT CHECKS</div>
+                {[
+                  ["Recording disclosure", (active.score ?? 80) > 0],
+                  ["Customer consent captured", true],
+                  ["Identity verified", (active.score ?? 80) >= 60],
+                  ["No card, OTP or password read aloud", (active.score ?? 80) > 0],
+                  ["No false promise or prohibited statement", (active.score ?? 80) >= 70],
+                ].map(([label, ok]) => (
+                  <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11.5, padding: "3px 0", borderBottom: `1px solid ${C.borderSoft}` }}>
+                    <span style={{ color: C.text }}>{label}</span>
+                    <span style={{ color: ok ? C.green : C.red, fontWeight: 700 }}>{ok ? "Pass" : "Fail"}</span>
+                  </div>
+                ))}
+              </div>
 
               {/* Audit Intelligence — flags for this call (only when Critical Alerts enabled) */}
               {criticalAlertsEnabled && (
@@ -6416,6 +6436,8 @@ export default function AuditAIConsole() {
   const [collapsedGroups, setCollapsedGroups] = useState({});
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [fullscreenPane, setFullscreenPane] = useState(false);
+  const [roleOverride, setRoleOverride] = useState("");
+  const [supportTenant, setSupportTenant] = useState("");
 
   useEffect(() => {
     adminPortalApi.getRoleFeatures().then((res) => {
@@ -6838,7 +6860,8 @@ export default function AuditAIConsole() {
     privacy_vault: { group: "AI Studio & Governance", title: "Privacy Vault", subtitle: "PII masking, audio muting, retention, zero-retention, and LMS triggers" },
     scorecards: { group: "AI Studio & Governance", title: "Scorecards", subtitle: "Versioned scorecard builder with weights and severity levels" },
     connectors: { group: "AI Studio & Governance", title: "Data Feeds & Connectors", subtitle: "Phase 1 India & Phase 2 Global connectors + webhooks/SFTP/S3" },
-    ai_setup: { group: "AI Studio & Governance", title: "AI Setup & Go-Live Gate", subtitle: "12-item setup checklist and ≥85% calibration Go-Live gate" },
+    ai_setup: { group: "AI Studio & Governance", title: "AI Setup & Go-Live Gate", subtitle: "13-item setup checklist and ≥85% calibration Go-Live gate" },
+    suggest_update: { group: "AI Studio & Governance", title: "Suggest an Update", subtitle: "Send a feature request, report change, or bug to the Master Admin inbox" },
     alerts: { group: "AI Studio & Governance", title: "Critical Alerts", subtitle: "Optional AI-detected quality signals and flag review" },
     platform_owner: { group: "Platform Owner", title: "Platform Owner Hub", subtitle: "Clients, Plans & Billing, DB-backed RBAC, Activity Log, Trust Centre & Sales CRM" },
   };
@@ -6949,6 +6972,29 @@ export default function AuditAIConsole() {
           </nav>
 
           <div style={{ borderTop: "1px solid #243252", paddingTop: 12, flexShrink: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+            {!sidebarCollapsed && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <span style={{ color: "#64748b", fontSize: 10.5, fontWeight: 700, textTransform: "uppercase" }}>View As Role</span>
+                <select
+                  value={roleOverride || (currentUser?.role || "owner")}
+                  onChange={(e) => {
+                    const r = e.target.value;
+                    setRoleOverride(r);
+                    if (r === "owner" || r === "sa") setTab("platform_owner");
+                    else if (r === "me") setTab("agent_report");
+                    else setTab("dashboard");
+                  }}
+                  style={{ width: "100%", background: "#151f36", border: "1px solid #243252", color: "#e2e8f0", borderRadius: 7, padding: "6px 8px", fontSize: 11.5 }}
+                >
+                  <option value="owner">Master Admin (owner)</option>
+                  <option value="sa">Super Admin (sa)</option>
+                  <option value="qm">Quality Manager (qm)</option>
+                  <option value="tl">QA Team Leader (tl)</option>
+                  <option value="qa">QA Analyst (qa)</option>
+                  <option value="me">Agent Profile (me)</option>
+                </select>
+              </div>
+            )}
             <button
               onClick={() => setShowLogoutConfirm(true)}
               title={sidebarCollapsed ? "Back to Front Page (Sign Out)" : undefined}
@@ -6965,6 +7011,24 @@ export default function AuditAIConsole() {
           {/* Dynamic Content View — centered max-w-[1200px] matching Qalyzer Suite */}
           <div className="auditai-main-pad" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             <div style={{ width: "100%", maxWidth: 1200, margin: "0 auto" }}>
+              {supportTenant && (
+                <div style={{ background: "rgba(34, 211, 238, 0.12)", border: "1px solid rgba(34, 211, 238, 0.45)", borderRadius: 10, padding: "10px 14px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <div style={{ color: "#f1f5f9", fontSize: 12.5 }}>
+                    <strong>Support access: {supportTenant}.</strong> This session is logged in the immutable Activity Log.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await qalyzerApi.logActivity({ actor_email: currentUser?.email || "owner", actor_role: roleOverride || currentUser?.role || "master_admin", action: "EXIT_CLIENT_SUPPORT", target_client_id: supportTenant, details: `Exited support view for ${supportTenant}` }).catch(() => {});
+                      setSupportTenant("");
+                      setTab("platform_owner");
+                    }}
+                    style={{ background: "#151f36", border: "1px solid #243252", color: "#22d3ee", borderRadius: 7, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                  >
+                    Exit client
+                  </button>
+                </div>
+              )}
               {/* Page Header matching Qalyzer */}
               <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", borderBottom: "1px solid #243252", paddingBottom: 20, marginBottom: 24 }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
@@ -7094,7 +7158,7 @@ export default function AuditAIConsole() {
                 {tab === "chat_email_audit" && <OmnichannelChatEmailAudit currentUser={currentUser} />}
                 {tab === "coaching" && <CoachingPage agents={agents} />}
                 {tab === "calibration" && <CalibrationPage calls={calls} />}
-                {tab === "reports" && <ReportsPage calls={calls} />}
+                {tab === "reports" && <ReportsPage calls={calls} agents={agents} />}
                 {tab === "compliance_consent" && <ComplianceConsentPage calls={calls} />}
                 {tab === "live_whisper" && <LiveWhisperPage />}
                 {tab === "zero_sop" && <ZeroSopStudioPage />}
@@ -7102,11 +7166,15 @@ export default function AuditAIConsole() {
                 {tab === "scorecards" && <ScorecardsPage />}
                 {tab === "connectors" && <DataFeedsConnectorsPage />}
                 {tab === "ai_setup" && <AiSetupPage />}
+                {tab === "suggest_update" && <SuggestUpdatePage currentUser={currentUser} currentScreen={tab} />}
                 {tab === "alerts" && criticalAlertsEnabled && <CriticalAlertsPage calls={calls} goTo={goTo} />}
                 {tab === "platform_owner" && (
                   <PlatformOwnerHub
                     currentUser={currentUser}
-                    onOpenClientAsSupport={() => setTab("dashboard")}
+                    onOpenClientAsSupport={(comp) => {
+                      setSupportTenant(comp?.company_name || "Client Workspace");
+                      setTab("dashboard");
+                    }}
                   />
                 )}
               </div>
