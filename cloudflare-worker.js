@@ -472,103 +472,120 @@ async function transcribeAndScoreWithOpenRouter(env, { recordingUrl = "", existi
   const apiKey = env.OPENROUTER_API_KEY;
   if (!apiKey) return null;
 
-  const model = env.OPENROUTER_STT_MODEL || "google/gemini-2.5-flash-lite";
-  const contentParts = [];
-  let usedAudio = false;
-
-  if (retranscribe && recordingUrl && (recordingUrl.startsWith("http://") || recordingUrl.startsWith("https://"))) {
-    try {
-      const audioResp = await fetch(recordingUrl);
-      if (audioResp.ok) {
-        const buf = await audioResp.arrayBuffer();
-        if (buf.byteLength > 0 && buf.byteLength <= 7 * 1024 * 1024) {
-          const ct = (audioResp.headers.get("content-type") || "").toLowerCase();
-          const format = ct.includes("wav") ? "wav" : ct.includes("ogg") ? "ogg" : ct.includes("m4a") || ct.includes("mp4") ? "m4a" : "mp3";
-          const base64 = arrayBufferToBase64(buf);
-          contentParts.push({
-            type: "input_audio",
-            input_audio: { data: base64, format },
-          });
-          usedAudio = true;
-        }
-      }
-    } catch {}
-  }
-
-  const transcriptText = Array.isArray(existingTranscript) && existingTranscript.length > 0
-    ? existingTranscript.map((t) => `${t.speaker || "Speaker"}: ${t.text || t.t || ""}`).join("\n")
-    : "";
-
-  if (!usedAudio && !transcriptText) return null;
+  const modelCandidates = usedAudio
+    ? [env.OPENROUTER_STT_MODEL || "google/gemini-2.5-flash", "google/gemini-2.5-flash-lite"]
+    : [env.OPENROUTER_STT_MODEL || "google/gemini-2.5-flash", "google/gemini-2.5-flash-lite", "openai/gpt-4o-mini"];
 
   const prompt = usedAudio
-    ? `Transcribe this customer support call audio with accurate speaker diarization ("Agent" and "Customer"), and evaluate its QA quality.
-Return ONLY valid JSON with this exact schema:
+    ? `Transcribe this entire customer support call audio verbatim with exact speaker diarization ("Agent" and "Customer") and timestamps (MM:SS). Mark any silence > 4s as "[silence Ns]". Then evaluate its QA quality against these 5 parameters:
+1. "Greeting and introduction" (type: yes_no, max: 1, weight: 1, severity: normal)
+2. "Empathy and tone" (type: scale, max: 5, weight: 2, severity: normal)
+3. "Correct information" (type: scale, max: 5, weight: 2, severity: critical)
+4. "Mandatory disclaimer" (type: yes_no, max: 1, weight: 1, severity: fatal)
+5. "Closing and further help" (type: yes_no, max: 1, weight: 1, severity: normal)
+
+For each parameter, provide an exact verbatim quote from the transcript as "evidence_quote" (never invent quotes), "reason", "timestamp", "confidence" (0.0-1.0), and "error_owner" ("Agent"|"Customer"|"Process"|"Technical").
+Return ONLY valid JSON:
 {
-  "transcript": [{"speaker": "Agent" | "Customer", "text": "...", "start": 0}],
-  "overall_score": 0-100 integer,
+  "language": "English|Hinglish|Hindi|Tamil|Spanish|Arabic",
+  "contact_driver": "short category",
+  "disposition": "Resolved|Info given|Escalated|Callback|Transferred",
+  "transcript": [{"speaker": "Agent" | "Customer", "text": "...", "time": "00:05", "start": 5}],
   "summary": "2-sentence QA summary",
   "parameter_scores": [
-    {"name": "Greeting & Customer Verification", "score": 0-100},
-    {"name": "Compliance & Policy Accuracy", "score": 0-100},
-    {"name": "Objection & Tenure Framing", "score": 0-100},
-    {"name": "First Contact Resolution Closing", "score": 0-100}
+    {"name": "Greeting and introduction", "type": "yes_no", "max": 1, "weight": 1, "severity": "normal", "score": 0|1, "reason": "...", "evidence_quote": "...", "timestamp": "00:05", "confidence": 0.9, "error_owner": "Agent"}
   ]
 }`
-    : `Evaluate this customer support call transcript for QA quality.
+    : `Evaluate this customer support transcript verbatim against these 5 QA parameters:
+1. "Greeting and introduction" (type: yes_no, max: 1, weight: 1, severity: normal)
+2. "Empathy and tone" (type: scale, max: 5, weight: 2, severity: normal)
+3. "Correct information" (type: scale, max: 5, weight: 2, severity: critical)
+4. "Mandatory disclaimer" (type: yes_no, max: 1, weight: 1, severity: fatal)
+5. "Closing and further help" (type: yes_no, max: 1, weight: 1, severity: normal)
+
 Transcript:
 ${transcriptText}
 
-Return ONLY valid JSON with this exact schema:
+For each parameter, provide an exact verbatim quote from the transcript as "evidence_quote" (never invent quotes), "reason", "timestamp", "confidence" (0.0-1.0), and "error_owner" ("Agent"|"Customer"|"Process"|"Technical").
+Return ONLY valid JSON:
 {
-  "overall_score": 0-100 integer,
+  "language": "English|Hinglish|Hindi|Tamil|Spanish|Arabic",
+  "contact_driver": "short category",
+  "disposition": "Resolved|Info given|Escalated|Callback|Transferred",
   "summary": "2-sentence QA summary",
   "parameter_scores": [
-    {"name": "Greeting & Customer Verification", "score": 0-100},
-    {"name": "Compliance & Policy Accuracy", "score": 0-100},
-    {"name": "Objection & Tenure Framing", "score": 0-100},
-    {"name": "First Contact Resolution Closing", "score": 0-100}
+    {"name": "Greeting and introduction", "type": "yes_no", "max": 1, "weight": 1, "severity": "normal", "score": 0|1, "reason": "...", "evidence_quote": "...", "timestamp": "00:05", "confidence": 0.9, "error_owner": "Agent"}
   ]
 }`;
 
   contentParts.unshift({ type: "text", text: prompt });
 
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-        "HTTP-Referer": "https://auditai.jamieswaranilkumarportfolio.live",
-        "X-Title": "AuditAI Qalyzer",
-      },
-      body: JSON.stringify({
+  for (const model of modelCandidates) {
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+          "HTTP-Referer": "https://auditai.jamieswaranilkumarportfolio.live",
+          "X-Title": "Qalyzer AuditAI",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          messages: [{ role: "user", content: contentParts }],
+          response_format: { type: "json_object" },
+        }),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const rawText = data?.choices?.[0]?.message?.content || "";
+      const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      const finalTranscript = Array.isArray(parsed.transcript) && parsed.transcript.length > 0 ? parsed.transcript : existingTranscript;
+      const rawParams = Array.isArray(parsed.parameter_scores) ? parsed.parameter_scores : [];
+
+      // Enforce anti-hallucination evidence check & exact Qalyzer scoring formula in code
+      const verifiedParams = rawParams.map((p) => {
+        const ev = verifyEvidenceInTranscript(finalTranscript, p.evidence_quote || "", p.confidence ?? 0.85);
+        const type = p.type === "scale" ? "scale" : "yes_no";
+        const max = type === "scale" ? 5 : 1;
+        const pctScore = Math.round((Math.min(max, Math.max(0, Number(p.score) || 0)) / max) * 100);
+        return {
+          ...p,
+          type,
+          max,
+          weight: Number(p.weight) || 1,
+          severity: p.severity || "normal",
+          raw_score: Number(p.score) || 0,
+          score: pctScore,
+          evidence_quote: ev.evidence_quote,
+          evidence_verified: ev.evidence_verified,
+          confidence: ev.confidence,
+          flagged_unverified: ev.flagged_unverified,
+          error_owner: p.error_owner || "Agent",
+        };
+      });
+
+      const exactScore = computeQalyzerAuditScore(
+        verifiedParams.map((p) => ({ ...p, score: p.raw_score }))
+      );
+
+      return {
         model,
-        temperature: 0,
-        messages: [{ role: "user", content: contentParts }],
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const rawText = data?.choices?.[0]?.message?.content || "";
-    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-    const parsed = JSON.parse(cleaned);
-    const paramList = Array.isArray(parsed.parameter_scores) ? parsed.parameter_scores : null;
-    const computedScore = paramList && paramList.length > 0
-      ? Math.round(paramList.reduce((s, p) => s + Math.min(100, Math.max(0, Number(p.score) || 0)), 0) / paramList.length)
-      : (typeof parsed.overall_score === "number" ? Math.round(parsed.overall_score) : null);
-    return {
-      model,
-      usedAudio,
-      transcript: Array.isArray(parsed.transcript) ? parsed.transcript : null,
-      overall_score: computedScore,
-      summary: parsed.summary || null,
-      parameter_scores: paramList,
-    };
-  } catch {
-    return null;
+        usedAudio,
+        language: parsed.language || "English",
+        contact_driver: parsed.contact_driver || "General",
+        disposition: parsed.disposition || "Resolved",
+        transcript: Array.isArray(parsed.transcript) ? parsed.transcript : null,
+        overall_score: verifiedParams.length ? exactScore.total : (typeof parsed.overall_score === "number" ? Math.round(parsed.overall_score) : null),
+        is_fatal: exactScore.is_fatal,
+        summary: parsed.summary || null,
+        parameter_scores: verifiedParams,
+      };
+    } catch {}
   }
+  return null;
 }
 
 /* -------------------- Cloudflare D1 Helpers -------------------- */
@@ -862,7 +879,7 @@ async function handleEdgeApi(request, env, url) {
 
   if (path.startsWith("/api/qalyzer/")) {
     const qTenantId = request.headers.get("x-tenant-id") || env.VITE_TENANT_ID || "00000000-0000-0000-0000-000000000001";
-    const qRes = await handleQalyzerApi(request, url, path, body, env, json, qTenantId);
+    const qRes = await handleQalyzerApi(request, url, path, body, env, json, qTenantId, transcribeAndScoreWithOpenRouter);
     if (qRes) return qRes;
   }
 

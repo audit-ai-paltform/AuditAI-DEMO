@@ -485,7 +485,7 @@ export async function logActivity(db, { actor_email = "system", actor_role = "ma
 }
 
 // ---- Main /api/qalyzer/* Route Handler ----
-export async function handleQalyzerApi(request, url, path, body, env, json, tenantId) {
+export async function handleQalyzerApi(request, url, path, body, env, json, tenantId, transcribeAndScoreWithOpenRouter = null) {
   if (!path.startsWith("/api/qalyzer/")) return null;
   const db = env.DB;
   await ensureQalyzerTables(db);
@@ -1228,25 +1228,66 @@ export async function handleQalyzerApi(request, url, path, body, env, json, tena
     });
   }
 
-  // 21. Module 7: Audits & AI (Re-audit with AI + Save Human Review)
+  // 21. Module 7: Audits & AI (Re-audit with AI via OpenRouter + Save Human Review)
   const reauditAiMatch = path.match(/^\/api\/qalyzer\/audits\/([^/]+)\/reaudit-ai$/);
   if (reauditAiMatch && request.method === "POST") {
     const callId = reauditAiMatch[1];
     if (db) {
-      const detail = await db.prepare("SELECT parameter_scores, transcript FROM call_details WHERE call_id = ?").bind(callId).first();
+      const callRow = await db.prepare("SELECT audio_url, recording_path FROM calls WHERE id = ?").bind(callId).first();
+      const detail = await db.prepare("SELECT parameter_scores, transcript, flags FROM call_details WHERE call_id = ?").bind(callId).first();
       let params = [];
       let transcript = [];
+      let flags = {};
       try { params = JSON.parse(detail?.parameter_scores || "[]"); } catch {}
       try { transcript = JSON.parse(detail?.transcript || "[]"); } catch {}
-      const verified = params.map((p) => {
-        const ev = p.evidence_quote ? verifyEvidenceInTranscript(transcript, p.evidence_quote, Math.min(1, Number(p.confidence || 0.7) + 0.15)) : { confidence: Math.min(1, Number(p.confidence || 0.7) + 0.15) };
-        return { ...p, ...ev };
+      try { flags = JSON.parse(detail?.flags || "{}"); } catch {}
+
+      const recUrl = callRow?.audio_url || callRow?.recording_path || "";
+      let aiResult = null;
+      if (typeof transcribeAndScoreWithOpenRouter === "function") {
+        aiResult = await transcribeAndScoreWithOpenRouter(env, {
+          recordingUrl: recUrl,
+          existingTranscript: transcript,
+          retranscribe: Boolean(recUrl),
+        });
+      }
+
+      const finalTranscript = aiResult?.transcript || transcript;
+      const finalParams = aiResult?.parameter_scores?.length
+        ? aiResult.parameter_scores
+        : params.map((p) => {
+            const ev = p.evidence_quote ? verifyEvidenceInTranscript(finalTranscript, p.evidence_quote, Math.min(1, Number(p.confidence || 0.7) + 0.15)) : { confidence: Math.min(1, Number(p.confidence || 0.7) + 0.15) };
+            return { ...p, ...ev };
+          });
+      const scored = aiResult?.overall_score != null
+        ? { total: aiResult.overall_score, is_fatal: Boolean(aiResult.is_fatal) }
+        : computeQalyzerAuditScore(finalParams);
+
+      if (aiResult) {
+        flags.ai_model = aiResult.model;
+        if (aiResult.language) flags.language = aiResult.language;
+        if (aiResult.contact_driver) flags.contact_driver = aiResult.contact_driver;
+        if (aiResult.disposition) flags.disposition = aiResult.disposition;
+        if (aiResult.summary) flags.summary = aiResult.summary;
+      }
+
+      await db
+        .prepare("UPDATE call_details SET transcript = ?, parameter_scores = ?, flags = ? WHERE call_id = ?")
+        .bind(JSON.stringify(finalTranscript), JSON.stringify(finalParams), JSON.stringify(flags), callId)
+        .run();
+      await db
+        .prepare("UPDATE calls SET score = ?, status = 'COMPLETED', updated_at = datetime('now') WHERE id = ?")
+        .bind(scored.total, callId)
+        .run();
+      await logActivity(db, {
+        actor_email: body.actor_email || "qa_user",
+        actor_role: "qa",
+        action: "REAUDIT_WITH_AI_OPENROUTER",
+        target_client_id: callId,
+        ip_address: clientIp,
+        details: `Model=${aiResult?.model || "verified"}, Score=${scored.total}%`,
       });
-      const scored = computeQalyzerAuditScore(verified);
-      await db.prepare("UPDATE call_details SET parameter_scores = ? WHERE call_id = ?").bind(JSON.stringify(verified), callId).run();
-      await db.prepare("UPDATE calls SET score = ?, status = 'COMPLETED', updated_at = datetime('now') WHERE id = ?").bind(scored.total, callId).run();
-      await logActivity(db, { actor_email: body.actor_email || "qa_user", actor_role: "qa", action: "REAUDIT_WITH_AI", target_client_id: callId, ip_address: clientIp });
-      return json({ success: true, data: { score: scored.total, is_fatal: scored.is_fatal, parameter_scores: verified } });
+      return json({ success: true, data: { score: scored.total, is_fatal: scored.is_fatal, model: aiResult?.model, parameter_scores: finalParams } });
     }
     return json({ success: true });
   }
