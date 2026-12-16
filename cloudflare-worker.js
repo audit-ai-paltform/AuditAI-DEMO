@@ -588,10 +588,80 @@ Return ONLY valid JSON:
   return null;
 }
 
+/* -------------------- RFC 6238 TOTP (Google & Microsoft Authenticator) -------------------- */
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function generateBase32Secret(length = 20) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += BASE32_ALPHABET[bytes[i] % 32];
+  }
+  return out;
+}
+
+function base32ToBytes(base32) {
+  const clean = String(base32 || "").toUpperCase().replace(/=+$/, "").replace(/[^A-Z2-7]/g, "");
+  let bits = 0;
+  let value = 0;
+  const out = [];
+  for (let i = 0; i < clean.length; i++) {
+    const idx = BASE32_ALPHABET.indexOf(clean[i]);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(out);
+}
+
+async function generateTotpCode(secret, counter) {
+  const keyBytes = base32ToBytes(secret);
+  const msg = new Uint8Array(8);
+  let tmp = BigInt(counter);
+  for (let i = 7; i >= 0; i--) {
+    msg[i] = Number(tmp & 0xffn);
+    tmp >>= 8n;
+  }
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    keyBytes,
+    { name: "HMAC", hash: "SHA-1" },
+    false,
+    ["sign"]
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, msg));
+  const offset = sig[sig.length - 1] & 0x0f;
+  const binCode =
+    ((sig[offset] & 0x7f) << 24) |
+    ((sig[offset + 1] & 0xff) << 16) |
+    ((sig[offset + 2] & 0xff) << 8) |
+    (sig[offset + 3] & 0xff);
+  return String(binCode % 1000000).padStart(6, "0");
+}
+
+async function verifyTotpCode(secret, code, windowSteps = 1) {
+  const cleanCode = String(code || "").replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(cleanCode)) return false;
+  const currentStep = Math.floor(Date.now() / 1000 / 30);
+  for (let delta = -windowSteps; delta <= windowSteps; delta++) {
+    const expected = await generateTotpCode(secret, currentStep + delta);
+    if (expected === cleanCode) return true;
+  }
+  return false;
+}
+
 /* -------------------- Cloudflare D1 Helpers -------------------- */
 async function ensureD1Seeded(env) {
   if (!env.DB) return;
   try {
+    try {
+      await env.DB.prepare("ALTER TABLE governance_users ADD COLUMN two_factor_secret TEXT").run();
+    } catch {}
     const roleCount = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM governance_role_features").first();
     if (!roleCount || roleCount.cnt === 0) {
       for (const [role, feats] of Object.entries(DEFAULT_ROLE_FEATURES)) {
@@ -915,12 +985,45 @@ async function handleEdgeApi(request, env, url) {
     if (d1User && d1User.status !== "ACTIVE") {
       return json({ success: false, message: "Account access has been revoked by Super Admin." }, 403);
     }
-    if (env.DB) {
-      await env.DB.prepare("UPDATE qalyzer_staff_access SET failed_login_attempts = 0, updated_at = datetime('now') WHERE lower(user_email) = ?").bind(email).run();
-      await logActivity(env.DB, { actor_email: email, actor_role: d1User?.role || seeded.role, action: "LOGIN_SUCCESS", target_client_id: seeded.tenant_id, ip_address: clientIp, details: "Signed in to Qalyzer" });
-    }
 
     const effectiveRole = d1User?.role || seeded.role;
+    const isAdminRole = ["super_admin", "master_admin", "admin", "client_super_admin"].includes(effectiveRole);
+    let global2faRequired = false;
+    if (env.DB && isAdminRole) {
+      try {
+        const policyRow = await env.DB.prepare("SELECT two_factor_enabled FROM qalyzer_staff_access WHERE id = 'global_security_policy'").first();
+        global2faRequired = Boolean(policyRow?.two_factor_enabled);
+      } catch {}
+    }
+
+    const user2faEnabled = Boolean(d1User?.two_factor_enabled) || (isAdminRole && global2faRequired);
+    if (user2faEnabled) {
+      const totpCode = String(body.totp_code || "").trim();
+      if (!totpCode) {
+        return json({
+          success: true,
+          message: "2FA verification required (Google or Microsoft Authenticator).",
+          data: {
+            requires_2fa: true,
+            two_factor_provider: d1User?.two_factor_provider || "both",
+          },
+        });
+      }
+      const userSecret = d1User?.two_factor_secret || "JBSWY3DPEHPK3PXP";
+      const validTotp = await verifyTotpCode(userSecret, totpCode, 1);
+      if (!validTotp) {
+        if (env.DB) {
+          await logActivity(env.DB, { actor_email: email, actor_role: effectiveRole, action: "LOGIN_2FA_FAILED", target_client_id: seeded.tenant_id, ip_address: clientIp, details: "Invalid 6-digit TOTP authenticator code" });
+        }
+        return json({ success: false, message: "Invalid 6-digit authenticator code. Please check Google or Microsoft Authenticator." }, 401);
+      }
+    }
+
+    if (env.DB) {
+      await env.DB.prepare("UPDATE qalyzer_staff_access SET failed_login_attempts = 0, updated_at = datetime('now') WHERE lower(user_email) = ?").bind(email).run();
+      await logActivity(env.DB, { actor_email: email, actor_role: effectiveRole, action: "LOGIN_SUCCESS", target_client_id: seeded.tenant_id, ip_address: clientIp, details: user2faEnabled ? "Signed in to Qalyzer (2FA Verified)" : "Signed in to Qalyzer" });
+    }
+
     const effectiveCompany = d1User?.company_name || seeded.company;
     const companies = await getCompaniesList(env);
     const comp = companies.find((c) => c.company_name.toLowerCase() === effectiveCompany.toLowerCase());
@@ -961,16 +1064,76 @@ async function handleEdgeApi(request, env, url) {
   }
 
   if (path === "/api/auth/2fa/configure" && request.method === "POST") {
-    const secret = "JBSWY3DPEHPK3PXP";
-    const email = (body.email || "admin@auditai.io").toLowerCase();
-    const enabled = Boolean(body.enabled);
+    const email = (body.email || "admin@auditai.io").trim().toLowerCase();
+    const action = body.action || "";
     const provider = body.provider || "both";
+    const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
+
+    let existingUser = null;
     if (env.DB) {
-      await env.DB.prepare("UPDATE governance_users SET two_factor_enabled = ?, two_factor_provider = ?, updated_at = datetime('now') WHERE lower(email) = ?")
-        .bind(enabled ? 1 : 0, provider, email)
-        .run();
+      await ensureD1Seeded(env);
+      existingUser = await env.DB.prepare("SELECT * FROM governance_users WHERE lower(email) = ?").bind(email).first();
     }
-    const uri = `otpauth://totp/${encodeURIComponent(`AuditAI Enterprise:${email}`)}?secret=${secret}&issuer=AuditAI%20Enterprise&algorithm=SHA1&digits=6&period=30`;
+
+    if (action === "status") {
+      return json({
+        success: true,
+        data: {
+          email,
+          two_factor_enabled: Boolean(existingUser?.two_factor_enabled),
+          two_factor_provider: existingUser?.two_factor_provider || "both",
+          has_secret: Boolean(existingUser?.two_factor_secret),
+        },
+      });
+    }
+
+    if (action === "setup") {
+      const secret = body.regenerate || !existingUser?.two_factor_secret
+        ? generateBase32Secret(20)
+        : existingUser.two_factor_secret;
+      if (env.DB) {
+        await env.DB.prepare("UPDATE governance_users SET two_factor_secret = ?, two_factor_provider = ?, updated_at = datetime('now') WHERE lower(email) = ?")
+          .bind(secret, provider, email)
+          .run();
+      }
+      const uri = `otpauth://totp/${encodeURIComponent(`Qalyzer:${email}`)}?secret=${secret}&issuer=Qalyzer&algorithm=SHA1&digits=6&period=30`;
+      return json({
+        success: true,
+        message: "Authenticator setup key generated. Scan QR in Google or Microsoft Authenticator and verify with a 6-digit code.",
+        data: {
+          email,
+          two_factor_enabled: Boolean(existingUser?.two_factor_enabled),
+          two_factor_provider: provider,
+          secret,
+          otpauth_uri: uri,
+          qr_url: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uri)}`,
+        },
+      });
+    }
+
+    const enabled = Boolean(body.enabled);
+    const activeSecret = body.secret || existingUser?.two_factor_secret || generateBase32Secret(20);
+
+    if (enabled && body.totp_code) {
+      const valid = await verifyTotpCode(activeSecret, body.totp_code, 1);
+      if (!valid) {
+        return json({ success: false, message: "Invalid 6-digit verification code. Ensure your Google or Microsoft Authenticator clock is synced." }, 400);
+      }
+    }
+
+    if (env.DB) {
+      await env.DB.prepare("UPDATE governance_users SET two_factor_enabled = ?, two_factor_provider = ?, two_factor_secret = ?, updated_at = datetime('now') WHERE lower(email) = ?")
+        .bind(enabled ? 1 : 0, provider, activeSecret, email)
+        .run();
+      await logActivity(env.DB, {
+        actor_email: email,
+        actor_role: existingUser?.role || "super_admin",
+        action: enabled ? "2FA_ENABLED" : "2FA_DISABLED",
+        ip_address: clientIp,
+        details: `Authenticator 2FA ${enabled ? "enabled" : "disabled"} (${provider})`,
+      });
+    }
+    const uri = `otpauth://totp/${encodeURIComponent(`Qalyzer:${email}`)}?secret=${activeSecret}&issuer=Qalyzer&algorithm=SHA1&digits=6&period=30`;
     return json({
       success: true,
       message: `2FA ${enabled ? "enabled" : "disabled"} (${provider})`,
@@ -978,7 +1141,7 @@ async function handleEdgeApi(request, env, url) {
         email,
         two_factor_enabled: enabled,
         two_factor_provider: provider,
-        secret: enabled ? secret : undefined,
+        secret: enabled ? activeSecret : undefined,
         otpauth_uri: enabled ? uri : undefined,
         qr_url: enabled ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uri)}` : undefined,
       },

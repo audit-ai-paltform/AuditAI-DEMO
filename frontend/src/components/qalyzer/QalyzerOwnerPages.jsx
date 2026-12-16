@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Q, QCard, QKpi, QBadge, QSectionHeader, QCsvButton } from "./QalyzerTheme";
-import { qalyzerApi, adminPortalApi } from "../../lib/api";
+import { qalyzerApi, adminPortalApi, authApi } from "../../lib/api";
 
 const CRM_STAGES = [
   ["Lead generation", 3],
@@ -28,6 +28,7 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
   const [crmAutomations, setCrmAutomations] = useState([]);
   const [crmReports, setCrmReports] = useState(null);
   const [secSettings, setSecSettings] = useState({ two_factor_required: false, ip_allow_list: "", session_timeout_minutes: 120, lock_after_wrong_passwords: 5 });
+  const [tfaState, setTfaState] = useState({ loading: false, two_factor_enabled: false, two_factor_provider: "both", secret: "", qr_url: "", otpauth_uri: "", totp_code: "", error: "" });
   const [crmTab, setCrmTab] = useState("leads");
 
   const [newClientName, setNewClientName] = useState("");
@@ -37,7 +38,7 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
 
   async function loadAll() {
     try {
-      const [cRes, pRes, permRes, actRes, sugRes, trRes, lRes, aRes, secRes, repRes] = await Promise.all([
+      const [cRes, pRes, permRes, actRes, sugRes, trRes, lRes, aRes, secRes, repRes, tfaRes] = await Promise.all([
         adminPortalApi.getCompanies().catch(() => ({ data: [] })),
         qalyzerApi.getPlans().catch(() => ({ data: [] })),
         qalyzerApi.getPermissions().catch(() => ({ data: {} })),
@@ -48,6 +49,7 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
         qalyzerApi.getCrmAutomations().catch(() => ({ data: [] })),
         qalyzerApi.getSecuritySettings().catch(() => ({ data: null })),
         qalyzerApi.getCrmReports().catch(() => ({ data: null })),
+        authApi.configure2FA({ action: "status", email: currentUser?.email || "admin@auditai.io" }).catch(() => null),
       ]);
       setCompanies(Array.isArray(cRes) ? cRes : (cRes?.data || []));
       setPlans(pRes?.data || []);
@@ -59,6 +61,13 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
       setCrmAutomations(aRes?.data || []);
       if (secRes?.data) setSecSettings(secRes.data);
       if (repRes?.data) setCrmReports(repRes.data);
+      if (tfaRes) {
+        setTfaState((prev) => ({
+          ...prev,
+          two_factor_enabled: Boolean(tfaRes.two_factor_enabled),
+          two_factor_provider: tfaRes.two_factor_provider || "both",
+        }));
+      }
     } catch {}
   }
 
@@ -242,6 +251,137 @@ export function PlatformOwnerHub({ currentUser, onOpenClientAsSupport }) {
                 Save Security Policy
               </button>
             </div>
+          </QCard>
+
+          <QCard>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
+              <div>
+                <div style={{ color: Q.teal, fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>SUPER ADMIN 2FA AUTHENTICATOR (RFC 6238 TOTP)</div>
+                <div style={{ color: Q.muted, fontSize: 12, marginTop: 2 }}>
+                  Protect Super Admin sign-in ({currentUser?.email || "admin@auditai.io"}) with Google Authenticator or Microsoft Authenticator.
+                </div>
+              </div>
+              <QBadge tone={tfaState.two_factor_enabled ? "green" : "amber"}>
+                {tfaState.two_factor_enabled ? `2FA ACTIVE (${(tfaState.two_factor_provider || "both").toUpperCase()})` : "2FA NOT ENABLED"}
+              </QBadge>
+            </div>
+
+            {tfaState.error && (
+              <div style={{ color: "#fca5a5", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.35)", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginBottom: 10 }}>
+                {tfaState.error}
+              </div>
+            )}
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end" }}>
+              <div>
+                <label style={{ display: "block", color: Q.muted, fontSize: 11, marginBottom: 4 }}>Authenticator App</label>
+                <select
+                  value={tfaState.two_factor_provider}
+                  onChange={(e) => setTfaState((p) => ({ ...p, two_factor_provider: e.target.value }))}
+                  style={{ background: Q.panel2, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 12 }}
+                >
+                  <option value="both">Both (Google & Microsoft Authenticator)</option>
+                  <option value="google">Google Authenticator</option>
+                  <option value="microsoft">Microsoft Authenticator</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                disabled={tfaState.loading}
+                onClick={async () => {
+                  setTfaState((p) => ({ ...p, loading: true, error: "" }));
+                  try {
+                    const res = await authApi.configure2FA({
+                      action: "setup",
+                      email: currentUser?.email || "admin@auditai.io",
+                      provider: tfaState.two_factor_provider,
+                      regenerate: true,
+                    });
+                    setTfaState((p) => ({
+                      ...p,
+                      loading: false,
+                      secret: res?.secret || "",
+                      qr_url: res?.qr_url || "",
+                      otpauth_uri: res?.otpauth_uri || "",
+                    }));
+                    setMsg("Authenticator QR code generated. Scan with Google or Microsoft Authenticator and enter the 6-digit code to activate.");
+                  } catch (e) {
+                    setTfaState((p) => ({ ...p, loading: false, error: e.message || "Failed to generate 2FA secret" }));
+                  }
+                }}
+                style={{ background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "9px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+              >
+                {tfaState.loading ? "Generating..." : tfaState.qr_url ? "Regenerate QR & Secret" : "Setup Google / Microsoft Authenticator"}
+              </button>
+              {tfaState.two_factor_enabled && (
+                <button
+                  type="button"
+                  disabled={tfaState.loading}
+                  onClick={async () => {
+                    setTfaState((p) => ({ ...p, loading: true, error: "" }));
+                    try {
+                      await authApi.configure2FA({
+                        email: currentUser?.email || "admin@auditai.io",
+                        enabled: false,
+                        provider: tfaState.two_factor_provider,
+                      });
+                      setTfaState((p) => ({ ...p, loading: false, two_factor_enabled: false, qr_url: "", secret: "", totp_code: "" }));
+                      setMsg("Super Admin 2FA disabled.");
+                    } catch (e) {
+                      setTfaState((p) => ({ ...p, loading: false, error: e.message || "Failed to disable 2FA" }));
+                    }
+                  }}
+                  style={{ background: "rgba(239,68,68,0.18)", color: "#fca5a5", border: "1px solid rgba(239,68,68,0.4)", borderRadius: 8, padding: "9px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                >
+                  Disable 2FA
+                </button>
+              )}
+            </div>
+
+            {tfaState.qr_url && (
+              <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", background: Q.panel2, padding: 14, borderRadius: 10, border: `1px solid ${Q.border}` }}>
+                <img src={tfaState.qr_url} alt="2FA QR Code" style={{ width: 150, height: 150, borderRadius: 8, background: "#fff", padding: 6 }} />
+                <div style={{ flex: 1, minWidth: 240, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ color: Q.white, fontSize: 12.5, fontWeight: 600 }}>1. Scan QR in Google Authenticator or Microsoft Authenticator</div>
+                  <div style={{ color: Q.muted, fontSize: 11.5 }}>
+                    Or enter setup key manually: <code style={{ color: Q.teal, background: "rgba(45,212,191,0.1)", padding: "2px 6px", borderRadius: 4, fontFamily: "'JetBrains Mono', monospace" }}>{tfaState.secret}</code>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={tfaState.totp_code}
+                      onChange={(e) => setTfaState((p) => ({ ...p, totp_code: e.target.value.replace(/\D/g, "") }))}
+                      placeholder="Enter 6-digit code"
+                      style={{ width: 150, background: Q.bg, border: `1px solid ${Q.border}`, borderRadius: 8, padding: "8px 10px", color: Q.white, fontSize: 13, letterSpacing: "0.2em", fontFamily: "'JetBrains Mono', monospace", textAlign: "center" }}
+                    />
+                    <button
+                      type="button"
+                      disabled={tfaState.loading || tfaState.totp_code.length !== 6}
+                      onClick={async () => {
+                        setTfaState((p) => ({ ...p, loading: true, error: "" }));
+                        try {
+                          await authApi.configure2FA({
+                            email: currentUser?.email || "admin@auditai.io",
+                            enabled: true,
+                            provider: tfaState.two_factor_provider,
+                            secret: tfaState.secret,
+                            totp_code: tfaState.totp_code,
+                          });
+                          setTfaState((p) => ({ ...p, loading: false, two_factor_enabled: true, totp_code: "" }));
+                          setMsg("Super Admin 2FA verified and enabled!");
+                        } catch (e) {
+                          setTfaState((p) => ({ ...p, loading: false, error: e.message || "Invalid 6-digit code" }));
+                        }
+                      }}
+                      style={{ background: Q.teal, color: "#042f2e", border: "none", borderRadius: 8, padding: "9px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", opacity: tfaState.totp_code.length === 6 ? 1 : 0.5 }}
+                    >
+                      Verify & Enable 2FA
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </QCard>
 
           <QCard style={{ padding: 0, overflowX: "auto" }}>
