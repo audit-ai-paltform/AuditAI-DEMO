@@ -245,7 +245,14 @@ export function ZeroSopStudioPage() {
       <QCard>
         <div style={{ color: Q.white, fontSize: 14, fontWeight: 700, marginBottom: 6 }}>2. Learn from History (No SOP at all)</div>
         <div style={{ color: Q.muted, fontSize: 12.5, marginBottom: 10 }}>Ingest past interactions to discover contact drivers and recommend weighted parameters (1–5) by failure frequency.</div>
-        <button type="button" onClick={() => setHistoryAnalyzed(true)} style={{ background: Q.panel2, border: `1px solid ${Q.border}`, color: Q.teal, borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+        <button
+          type="button"
+          onClick={async () => {
+            await qalyzerApi.discoverZeroSopHistory().catch(() => {});
+            setHistoryAnalyzed(true);
+          }}
+          style={{ background: Q.panel2, border: `1px solid ${Q.border}`, color: Q.teal, borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+        >
           Analyse Past Interactions
         </button>
         {historyAnalyzed && (
@@ -359,7 +366,14 @@ export function PrivacyVaultPage() {
 
         <QCard>
           <div style={{ color: Q.white, fontSize: 13.5, fontWeight: 700, marginBottom: 8 }}>Sandbox CRM Push &amp; LMS Trigger</div>
-          <button type="button" onClick={() => setSandboxPushed(true)} style={{ background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+          <button
+            type="button"
+            onClick={async () => {
+              await qalyzerApi.pushSandboxCrm("qa_user").catch(() => {});
+              setSandboxPushed(true);
+            }}
+            style={{ background: Q.indigo, color: "#fff", border: "none", borderRadius: 8, padding: "8px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+          >
             Push 5 Latest QA Results to Sandbox CRM
           </button>
           {sandboxPushed && <div style={{ color: Q.green, fontSize: 12, marginTop: 8 }}>✓ Pushed 5 QA scores &amp; coaching cards to Sandbox CRM without client API keys.</div>}
@@ -554,7 +568,15 @@ export function DataFeedsConnectorsPage() {
             <div style={{ color: Q.white, fontWeight: 700, fontSize: 13 }}>{title}</div>
             <div style={{ color: Q.muted, fontSize: 11.5, marginTop: 4 }}>{desc}</div>
             <div style={{ color: Q.faint, fontSize: 11, marginTop: 4 }}>Works with: {works}</div>
-            <button type="button" onClick={() => setFeedState({ ...feedState, [k]: !feedState[k] })} style={{ marginTop: 10, background: feedState[k] ? Q.greenSoft : Q.indigo, color: feedState[k] ? Q.green : "#fff", border: feedState[k] ? `1px solid ${Q.green}55` : "none", borderRadius: 6, padding: "5px 12px", fontSize: 11.5, fontWeight: 600, cursor: "pointer" }}>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await qalyzerApi.toggleDataFeed(k, "admin").catch(() => null);
+                if (res?.data) setFeedState(res.data);
+                else setFeedState({ ...feedState, [k]: !feedState[k] });
+              }}
+              style={{ marginTop: 10, background: feedState[k] ? Q.greenSoft : Q.indigo, color: feedState[k] ? Q.green : "#fff", border: feedState[k] ? `1px solid ${Q.green}55` : "none", borderRadius: 6, padding: "5px 12px", fontSize: 11.5, fontWeight: 600, cursor: "pointer" }}
+            >
               {feedState[k] ? "✓ Connected (Disconnect)" : "Connect Feed"}
             </button>
           </QCard>

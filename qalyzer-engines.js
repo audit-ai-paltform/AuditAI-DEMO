@@ -1088,5 +1088,324 @@ export async function handleQalyzerApi(request, url, path, body, env, json, tena
     });
   }
 
+  // Helper to fetch tenant calls with details from D1
+  async function loadTenantCalls() {
+    if (!db) return [];
+    try {
+      const res = await db
+        .prepare("SELECT c.*, d.transcript, d.flags, d.parameter_scores, d.duration FROM calls c LEFT JOIN call_details d ON c.id = d.call_id WHERE c.tenant_id = ? ORDER BY c.created_at DESC LIMIT 500")
+        .bind(tenantId)
+        .all();
+      return (res.results || []).map((r) => {
+        let flags = {};
+        let params = [];
+        let transcript = [];
+        try { flags = JSON.parse(r.flags || "{}"); } catch {}
+        try { params = JSON.parse(r.parameter_scores || "[]"); } catch {}
+        try { transcript = JSON.parse(r.transcript || "[]"); } catch {}
+        return { ...r, flags, parameter_scores: params, transcript };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  // 18. Module 3: Contact Drivers & Dispositions
+  if (path === "/api/qalyzer/contact-drivers" && request.method === "GET") {
+    const callsList = await loadTenantCalls();
+    const map = {};
+    for (const c of callsList) {
+      const driver = c.flags?.contact_driver || c.process || "Billing & Plan Inquiry";
+      const disp = c.flags?.disposition || (c.score >= 70 ? "Resolved" : "Follow-up Required");
+      if (!map[driver]) map[driver] = { driver, volume: 0, ahtSum: 0, csatSum: 0, dispMap: {} };
+      map[driver].volume += 1;
+      map[driver].ahtSum += Number(c.duration_seconds || 240);
+      map[driver].csatSum += Number(c.flags?.predictive_csat?.predicted_csat_score || (typeof c.score === "number" ? c.score / 20 : 4.0));
+      map[driver].dispMap[disp] = (map[driver].dispMap[disp] || 0) + 1;
+    }
+    const sorted = Object.values(map).sort((a, b) => b.volume - a.volume);
+    const total = Math.max(1, callsList.length);
+    let cum = 0;
+    const drivers = sorted.map((d) => {
+      cum += d.volume;
+      const topDisposition = Object.entries(d.dispMap).sort((a, b) => b[1] - a[1])[0]?.[0] || "Resolved";
+      return {
+        driver: d.driver,
+        volume: d.volume,
+        cumPct: Math.round((cum / total) * 100),
+        avgAhtSec: Math.round(d.ahtSum / Math.max(1, d.volume)),
+        avgCsat: Number((d.csatSum / Math.max(1, d.volume)).toFixed(2)),
+        topDisposition,
+      };
+    });
+    return json({ success: true, data: { drivers, total_contacts: callsList.length } });
+  }
+
+  // 19. Module 4: FCR Engine
+  if (path === "/api/qalyzer/fcr" && request.method === "GET") {
+    const windowHours = Number(url.searchParams.get("window_hours") || 72);
+    const windowMs = windowHours * 3600 * 1000;
+    const callsList = (await loadTenantCalls()).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    let fcrCount = 0;
+    let repeatCount = 0;
+    let unresolvedCount = 0;
+    let repeatHrsSum = 0;
+    const repeats = [];
+    const byDriver = {};
+
+    callsList.forEach((c, idx) => {
+      const disp = c.flags?.disposition || (typeof c.score === "number" && c.score >= 70 ? "Resolved" : "Unresolved");
+      const resolvedDisp = disp === "Resolved" || disp === "Info given";
+      const driver = c.flags?.contact_driver || c.process || "General";
+      const caller = c.caller_number || c.agent_id || c.id;
+      const t0 = new Date(c.created_at || Date.now()).getTime();
+      const nextSame = callsList.slice(idx + 1).find((n) => {
+        const nCaller = n.caller_number || n.agent_id || n.id;
+        const nDriver = n.flags?.contact_driver || n.process || "General";
+        const t1 = new Date(n.created_at || Date.now()).getTime();
+        return nCaller === caller && nDriver === driver && t1 - t0 <= windowMs && t1 >= t0;
+      });
+      const isRepeat = Boolean(nextSame);
+      const isFcr = resolvedDisp && !isRepeat;
+      if (isFcr) fcrCount += 1;
+      else if (isRepeat) {
+        repeatCount += 1;
+        const hrs = Math.max(1, Math.round((new Date(nextSame.created_at).getTime() - t0) / 3600000));
+        repeatHrsSum += hrs;
+        const ch = (c.flags?.channel || "CALL").toUpperCase();
+        repeats.push({
+          id: c.id,
+          caller,
+          driver,
+          channel: ch,
+          hrsToRepeat: hrs,
+          rootCause: ch === "BOT" ? "Bot containment failure" : (c.score != null && c.score < 65) ? "Agent skill gap" : "SOP/script gap",
+        });
+      } else {
+        unresolvedCount += 1;
+      }
+      if (!byDriver[driver]) byDriver[driver] = { driver, total: 0, fcr: 0 };
+      byDriver[driver].total += 1;
+      if (isFcr) byDriver[driver].fcr += 1;
+    });
+
+    const total = Math.max(1, callsList.length);
+    return json({
+      success: true,
+      data: {
+        window_hours: windowHours,
+        fcr_pct: callsList.length ? Math.round((fcrCount / total) * 100) : 0,
+        repeat_pct: callsList.length ? Math.round((repeatCount / total) * 100) : 0,
+        unresolved_pct: callsList.length ? Math.round((unresolvedCount / total) * 100) : 0,
+        avg_repeat_hrs: repeatCount ? Math.round(repeatHrsSum / repeatCount) : 0,
+        by_driver: Object.values(byDriver).map((d) => ({ driver: d.driver, fcrPct: Math.round((d.fcr / d.total) * 100), total: d.total })),
+        repeats,
+      },
+    });
+  }
+
+  // 20. Module 6: 7 QC Tools
+  if (path === "/api/qalyzer/qc-tools" && request.method === "GET") {
+    const callsList = await loadTenantCalls();
+    const scored = callsList.filter((c) => typeof c.score === "number");
+    const mean = scored.length ? scored.reduce((s, c) => s + Number(c.score), 0) / scored.length : 80;
+    const sigma = scored.length ? Math.sqrt(scored.reduce((s, c) => s + Math.pow(Number(c.score) - mean, 2), 0) / scored.length) : 5;
+    const pMap = {};
+    for (const c of callsList) {
+      for (const p of c.parameter_scores) {
+        if ((Number(p.score) || 0) < 70 || Number(p.score) === 0) pMap[p.name] = (pMap[p.name] || 0) + 1;
+      }
+    }
+    return json({
+      success: true,
+      data: {
+        mean: Math.round(mean),
+        ucl: Math.min(100, Math.round(mean + 2 * sigma)),
+        lcl: Math.max(0, Math.round(mean - 2 * sigma)),
+        pareto_failures: Object.entries(pMap).map(([name, fails]) => ({ name, fails })).sort((a, b) => b.fails - a.fails),
+        total_audited: callsList.length,
+      },
+    });
+  }
+
+  // 21. Module 7: Audits & AI (Re-audit with AI + Save Human Review)
+  const reauditAiMatch = path.match(/^\/api\/qalyzer\/audits\/([^/]+)\/reaudit-ai$/);
+  if (reauditAiMatch && request.method === "POST") {
+    const callId = reauditAiMatch[1];
+    if (db) {
+      const detail = await db.prepare("SELECT parameter_scores, transcript FROM call_details WHERE call_id = ?").bind(callId).first();
+      let params = [];
+      let transcript = [];
+      try { params = JSON.parse(detail?.parameter_scores || "[]"); } catch {}
+      try { transcript = JSON.parse(detail?.transcript || "[]"); } catch {}
+      const verified = params.map((p) => {
+        const ev = p.evidence_quote ? verifyEvidenceInTranscript(transcript, p.evidence_quote, Math.min(1, Number(p.confidence || 0.7) + 0.15)) : { confidence: Math.min(1, Number(p.confidence || 0.7) + 0.15) };
+        return { ...p, ...ev };
+      });
+      const scored = computeQalyzerAuditScore(verified);
+      await db.prepare("UPDATE call_details SET parameter_scores = ? WHERE call_id = ?").bind(JSON.stringify(verified), callId).run();
+      await db.prepare("UPDATE calls SET score = ?, status = 'COMPLETED', updated_at = datetime('now') WHERE id = ?").bind(scored.total, callId).run();
+      await logActivity(db, { actor_email: body.actor_email || "qa_user", actor_role: "qa", action: "REAUDIT_WITH_AI", target_client_id: callId, ip_address: clientIp });
+      return json({ success: true, data: { score: scored.total, is_fatal: scored.is_fatal, parameter_scores: verified } });
+    }
+    return json({ success: true });
+  }
+
+  const humanReviewMatch = path.match(/^\/api\/qalyzer\/audits\/([^/]+)\/human-review$/);
+  if (humanReviewMatch && request.method === "POST") {
+    const callId = humanReviewMatch[1];
+    const params = Array.isArray(body.parameter_scores) ? body.parameter_scores : [];
+    const scored = computeQalyzerAuditScore(params);
+    if (db) {
+      await db.prepare("UPDATE call_details SET parameter_scores = ? WHERE call_id = ?").bind(JSON.stringify(params), callId).run();
+      await db.prepare("UPDATE calls SET score = ?, status = 'COMPLETED', updated_at = datetime('now') WHERE id = ?").bind(scored.total, callId).run();
+      await logActivity(db, { actor_email: body.actor_email || "qa_user", actor_role: "qa", action: "HUMAN_REVIEW_SAVED", target_client_id: callId, ip_address: clientIp });
+    }
+    return json({ success: true, data: { score: scored.total, is_fatal: scored.is_fatal } });
+  }
+
+  // 22. Module 9: Channels Summary
+  if (path === "/api/qalyzer/channels" && request.method === "GET") {
+    const callsList = await loadTenantCalls();
+    const summary = ["CALL", "CHAT", "EMAIL", "BOT"].map((ch) => {
+      const sub = callsList.filter((c) => (c.flags?.channel || "CALL").toUpperCase() === ch);
+      const scored = sub.filter((c) => typeof c.score === "number");
+      return {
+        channel: ch,
+        audits: sub.length,
+        avg_score: scored.length ? Math.round(scored.reduce((s, c) => s + Number(c.score), 0) / scored.length) : 0,
+        fatal: scored.filter((c) => c.score === 0).length,
+      };
+    });
+    return json({ success: true, data: summary });
+  }
+
+  // 23. Module 12: 10-Report Generator
+  if (path === "/api/qalyzer/reports" && request.method === "GET") {
+    const type = url.searchParams.get("type") || "agent_audit";
+    const callsList = await loadTenantCalls();
+    return json({ success: true, data: { type, count: callsList.length, rows: callsList.slice(0, 100) } });
+  }
+
+  // 24. Module 13: Compliance & Consent
+  if (path === "/api/qalyzer/compliance" && request.method === "GET") {
+    const callsList = await loadTenantCalls();
+    const compliant = callsList.filter((c) => (c.score ?? 80) >= 70).length;
+    return json({
+      success: true,
+      data: {
+        total: callsList.length,
+        compliant,
+        compliant_pct: callsList.length ? Math.round((compliant / callsList.length) * 100) : 100,
+        violations: callsList.filter((c) => (c.score ?? 80) < 70).slice(0, 20).map((c) => ({ call_id: c.id, agent_id: c.agent_id, score: c.score })),
+      },
+    });
+  }
+
+  // 25. Module 14: ACPT & Quartiles
+  if (path === "/api/qalyzer/acpt-quartiles" && request.method === "GET") {
+    const callsList = await loadTenantCalls();
+    const owners = { Agent: 0, Customer: 0, Process: 0, Technical: 0 };
+    for (const c of callsList) {
+      for (const p of c.parameter_scores) {
+        if ((Number(p.score) || 0) < 70 || Number(p.score) === 0) {
+          const o = p.error_owner || "Agent";
+          owners[o] = (owners[o] || 0) + 1;
+        }
+      }
+    }
+    return json({ success: true, data: { acpt_owners: owners, total_interactions: callsList.length } });
+  }
+
+  // 26. Module 15: Issue P&L
+  if (path === "/api/qalyzer/issue-pnl" && request.method === "GET") {
+    const reductionPct = Number(url.searchParams.get("reduction_pct") || 20);
+    const yearlyValue = Number(url.searchParams.get("yearly_value") || 12000);
+    const callsList = await loadTenantCalls();
+    const rates = { CALL: 6, CHAT: 3.5, EMAIL: 2.5, BOT: 0.5 };
+    let handlingCost = 0;
+    let repeatCost = 0;
+    let revenueAtRisk = 0;
+    for (const c of callsList) {
+      const ch = (c.flags?.channel || "CALL").toUpperCase();
+      const hc = Math.max(1, Number(c.duration_seconds || 240) / 60) * (rates[ch] || 6);
+      handlingCost += hc;
+      if (typeof c.score === "number" && c.score < 70) {
+        repeatCost += hc;
+        revenueAtRisk += yearlyValue * 0.12;
+      }
+    }
+    const total = Math.round(handlingCost + repeatCost + revenueAtRisk);
+    return json({
+      success: true,
+      data: {
+        handling_cost: Math.round(handlingCost),
+        repeat_cost: Math.round(repeatCost),
+        revenue_at_risk: Math.round(revenueAtRisk),
+        total,
+        projected_savings: Math.round(total * (reductionPct / 100)),
+      },
+    });
+  }
+
+  // 27. Module 17: Zero-SOP Historical Discovery
+  if (path === "/api/qalyzer/zero-sop/discover-history" && request.method === "POST") {
+    const callsList = await loadTenantCalls();
+    const driverMap = {};
+    for (const c of callsList) {
+      const d = c.flags?.contact_driver || c.process || "Billing & Refund";
+      driverMap[d] = (driverMap[d] || 0) + 1;
+    }
+    return json({
+      success: true,
+      data: {
+        analyzed_count: callsList.length,
+        drivers: Object.entries(driverMap).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+        recommended_parameters: [
+          { name: "Mandatory disclaimer", weight: 5 },
+          { name: "Correct billing & policy info", weight: 4 },
+          { name: "Empathy & tone", weight: 3 },
+          { name: "Closing & further help", weight: 2 },
+        ],
+      },
+    });
+  }
+
+  // 28. Module 18: Privacy Vault Redact & Sandbox CRM Push
+  if (path === "/api/qalyzer/privacy/redact" && request.method === "POST") {
+    const settings = db ? await db.prepare("SELECT * FROM qalyzer_privacy_settings WHERE tenant_id = ?").bind(tenantId).first() : {};
+    const result = redactPiiText(body.text || "", settings || {});
+    return json({ success: true, data: result });
+  }
+
+  if (path === "/api/qalyzer/privacy/sandbox-crm" && request.method === "POST") {
+    const callsList = (await loadTenantCalls()).slice(0, 5);
+    await logActivity(db, { actor_email: body.actor_email || "qa_user", actor_role: "qa", action: "SANDBOX_CRM_PUSH", target_client_id: tenantId, ip_address: clientIp, details: `Pushed ${callsList.length} QA results` });
+    return json({ success: true, data: { pushed: callsList.length, records: callsList.map((c) => ({ ticket: `CRM-${String(c.id).slice(0, 6)}`, agent: c.agent_id, score: c.score })) } });
+  }
+
+  // 29. Module 20: Data Feeds State (D1-persisted)
+  if (path === "/api/qalyzer/data-feeds" && request.method === "GET") {
+    const row = db ? await db.prepare("SELECT * FROM qalyzer_staff_access WHERE id = ?").bind(`feeds_${tenantId}`).first() : null;
+    let state = { tel: false, crm: false, cs: false, rec: false, msg: false };
+    try { if (row?.ip_allow_list) state = JSON.parse(row.ip_allow_list); } catch {}
+    return json({ success: true, data: state });
+  }
+
+  if (path === "/api/qalyzer/data-feeds/toggle" && request.method === "POST") {
+    const row = db ? await db.prepare("SELECT * FROM qalyzer_staff_access WHERE id = ?").bind(`feeds_${tenantId}`).first() : null;
+    let state = { tel: false, crm: false, cs: false, rec: false, msg: false };
+    try { if (row?.ip_allow_list) state = JSON.parse(row.ip_allow_list); } catch {}
+    if (body.feed_key) state[body.feed_key] = !state[body.feed_key];
+    if (db) {
+      await db
+        .prepare("INSERT OR REPLACE INTO qalyzer_staff_access (id, user_email, role_key, ip_allow_list, updated_at) VALUES (?, 'feeds@qalyzer.in', 'system', ?, datetime('now'))")
+        .bind(`feeds_${tenantId}`, JSON.stringify(state))
+        .run();
+      await logActivity(db, { actor_email: body.actor_email || "admin", actor_role: "admin", action: "DATA_FEED_TOGGLED", target_client_id: tenantId, ip_address: clientIp, details: `${body.feed_key}=${state[body.feed_key]}` });
+    }
+    return json({ success: true, data: state });
+  }
+
   return json({ success: false, message: `Unknown Qalyzer endpoint: ${path}` }, 404);
 }

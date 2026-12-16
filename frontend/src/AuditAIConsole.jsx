@@ -2542,16 +2542,28 @@ function CallTranscripts({ calls, loading, selectedId, setSelectedId, onRefresh,
               <div style={{ background: C.panel2, border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
                   <span style={{ color: C.teal, fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>VOICE ANALYTICS &amp; WORKFLOW</span>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await qalyzerApi.sendToHumanReaudit(active.id, "qa_user");
-                      if (onRefresh) onRefresh();
-                    }}
-                    style={{ background: C.amberSoft, color: C.amber, border: `1px solid ${C.amber}55`, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
-                  >
-                    Send for Human Re-Audit
-                  </button>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await qalyzerApi.reauditWithAi(active.id, "qa_user");
+                        if (onRefresh) onRefresh();
+                      }}
+                      style={{ background: C.indigoSoft, color: C.white, border: `1px solid ${C.indigo}55`, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
+                    >
+                      Re-audit with AI
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await qalyzerApi.sendToHumanReaudit(active.id, "qa_user");
+                        if (onRefresh) onRefresh();
+                      }}
+                      style={{ background: C.amberSoft, color: C.amber, border: `1px solid ${C.amber}55`, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}
+                    >
+                      Send for Human Re-Audit
+                    </button>
+                  </div>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 11.5, color: C.muted }}>
                   <div>Speech Rate: <strong style={{ color: C.white }}>{active.flags?.voice_analytics?.wpm || 142} WPM</strong></div>
